@@ -9,8 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,30 +59,44 @@ fun MyCampsiteScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             AppSectionTitle("My campsites")
-            AppMutedText("${campsites.size} listings")
+            AppMutedText("${campsites.size} listings", style = MaterialTheme.typography.bodyMedium)
         }
 
         Spacer(Modifier.height(20.dp))
+
+        if (campsites.isEmpty()) {
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    Icons.Outlined.Home,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(64.dp),
+                )
+                AppMutedText("You have no campsites", style = MaterialTheme.typography.bodyMedium)
+            }
+        } else {
+            LazyColumn(modifier = Modifier.weight(1f)) {
+                items(campsites, key = { it.id }) { campsite ->
+                    AppListRow(
+                        title = campsite.name,
+                        subtitle = subtitle(campsite),
+                        leading = { AppCampsiteThumbnail(imageId = campsite.imageId, image = image) },
+                        onClick = { onCampsiteClick(campsite) },
+                    )
+                    AppDivider(spacing = 0.dp)
+                }
+            }
+        }
 
         AppButton(
             text = "Register campsite",
             onClick = onRegisterClick,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
         )
-
-        Spacer(Modifier.height(20.dp))
-
-        LazyColumn(modifier = Modifier.weight(1f)) {
-            items(campsites, key = { it.id }) { campsite ->
-                AppListRow(
-                    title = campsite.name,
-                    subtitle = subtitle(campsite),
-                    leading = { AppCampsiteThumbnail(imageId = campsite.imageId, image = image) },
-                    onClick = { onCampsiteClick(campsite) },
-                )
-                AppDivider(spacing = 0.dp)
-            }
-        }
     }
 }
 
