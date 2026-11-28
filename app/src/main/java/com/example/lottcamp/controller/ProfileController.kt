@@ -174,14 +174,12 @@ class ProfileController(
             isSaving = true
             statusMessage = null
             try {
-                val oldPhotoId = profilePictureId
-                withTimeout(10_000L.milliseconds) {
+                withTimeout(30_000L.milliseconds) {
                     entrantRepo.deleteEntrant(userId)
                     if (ownerRepo != null && (syncOwner || existingOwner != null)) {
                         ownerRepo.deleteOwner(userId)
                     }
                 }
-                oldPhotoId?.let { runCatching { imageRepo.delete(it) } }
                 existingEntrant = null
                 existingOwner = null
                 name = ""

@@ -66,7 +66,12 @@ open class EntrantRepository(
         entrants.document(doc.androidId).set(doc).await()
     }
 
+    /** Deletes the entrant with their profile photo, lottery entries and reservations. */
     open suspend fun deleteEntrant(androidId: String) {
+        val doc = entrants.document(androidId).get().await().toObject(EntrantDoc::class.java)
+        db.collection("lottery_entries").whereEqualTo("entrantId", androidId).deleteAll()
+        db.collection("reservations").whereEqualTo("entrantId", androidId).deleteAll()
+        doc?.profilePictureUrl?.let { ImageRepository(db).delete(it) }
         entrants.document(androidId).delete().await()
     }
 

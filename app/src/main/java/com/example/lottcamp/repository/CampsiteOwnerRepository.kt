@@ -22,7 +22,10 @@ class CampsiteOwnerRepository(
         collection.document(doc.androidId).set(doc).await()
     }
 
+    /** Deletes the owner and all of their campsites (see [CampsiteRepository.deleteCampsite]). */
     suspend fun deleteOwner(androidId: String) {
+        val campsites = CampsiteRepository(db)
+        campsites.getCampsitesByOwner(androidId).forEach { campsites.deleteCampsite(it.id) }
         collection.document(androidId).delete().await()
     }
 }
