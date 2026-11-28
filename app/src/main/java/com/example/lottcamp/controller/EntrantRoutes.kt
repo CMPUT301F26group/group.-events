@@ -12,6 +12,7 @@ object EntrantRoutes {
     const val RATING_SUBMITTED = "entrant/campsite/{campsiteId}/rating-submitted/{rating}"
     const val RESERVE_STAY = "entrant/lottery/{entryId}/reserve"
     const val RESERVATION_CONFIRMED = "entrant/reservation/{reservationId}/confirmed"
+    const val VIEW_RESERVATION = "entrant/reservation/{reservationId}"
 
     /** Route to the details screen for the campsite with [campsiteId]. */
     fun campsiteDetails(campsiteId: String) =
@@ -31,7 +32,11 @@ object EntrantRoutes {
     fun reserveStay(entryId: String) =
         RESERVE_STAY.replace("{entryId}", entryId)
 
-    /** Route to the confirmation screen for the reservation [reservationId]. */
+    /** Route to the confirmation or cancellation summary screen for the reservation [reservationId]. */
     fun reservationConfirmed(reservationId: String) =
         RESERVATION_CONFIRMED.replace("{reservationId}", reservationId)
+
+    /** Route to the read-only view of the reservation [reservationId]. */
+    fun viewReservation(reservationId: String) =
+        VIEW_RESERVATION.replace("{reservationId}", reservationId)
 }

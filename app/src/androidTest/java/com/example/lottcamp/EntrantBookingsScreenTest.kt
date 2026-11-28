@@ -99,12 +99,12 @@ class EntrantBookingsScreenTest {
 
     @Test
     fun cancelReservation_keepKeepsIt_andConfirmRemovesIt() {
-        click("Cancel reservation")
+        click("Cancel")
         rule.onNodeWithText("Cancel booking?").assertIsDisplayed()
         clickInDialog("Keep it")
         rule.onNodeWithText("Pine Ridge Camp").assertIsDisplayed()
 
-        click("Cancel reservation")
+        click("Cancel")
         clickInDialog("Cancel booking")
         assertGone("Pine Ridge Camp")
         rule.onNodeWithText("Bow Valley Retreat").assertIsDisplayed()

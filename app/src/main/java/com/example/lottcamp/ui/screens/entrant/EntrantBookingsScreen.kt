@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,6 +72,7 @@ fun EntrantBookingsScreen(
         isLoading = controller.isLoading,
         modifier = modifier,
         onCancelBooking = controller::onCancelBookingClick,
+        onViewBooking = controller::onViewBookingClick,
         onRateCampsite = controller::onRateCampsiteClick,
         onLeaveWaitingList = controller::onLeaveWaitingListClick,
         onChooseDates = controller::onChooseDatesClick,
@@ -112,7 +114,8 @@ fun EntrantBookingsScreen(
  * @param modifier Applied to the whole screen.
  * @param isLoading Whether the booking data is still loading.
  * @param initialTab Tab selected when the screen first appears: 0 Active, 1 Past, 2 Waiting lists.
- * @param onCancelBooking Invoked by a "Cancel reservation" button.
+ * @param onCancelBooking Invoked by a "Cancel" button.
+ * @param onViewBooking Invoked by a "View" button on an active or past booking.
  * @param onRateCampsite Invoked by a "Rate campsite" or "Edit review" button.
  * @param onLeaveWaitingList Invoked by a "Leave waiting list" button.
  * @param onChooseDates Invoked by a "Choose dates" button on a won lottery.
@@ -127,6 +130,7 @@ private fun BookingsContent(
     isLoading: Boolean = false,
     initialTab: Int = 0,
     onCancelBooking: (BookingCard) -> Unit = {},
+    onViewBooking: (BookingCard) -> Unit = {},
     onRateCampsite: (BookingCard) -> Unit = {},
     onLeaveWaitingList: (WaitingListCard) -> Unit = {},
     onChooseDates: (WonLotteryCard) -> Unit = {},
@@ -169,9 +173,10 @@ private fun BookingsContent(
                 0 -> BookingList(
                     bookings = activeBookings,
                     emptyText = "No active bookings",
-                    actionText = { "Cancel reservation" },
+                    actionText = { "Cancel" },
                     modifier = Modifier.weight(1f),
                     onAction = onCancelBooking,
+                    onView = onViewBooking,
                 )
                 1 -> BookingList(
                     bookings = pastBookings,
@@ -182,6 +187,7 @@ private fun BookingsContent(
                     modifier = Modifier.weight(1f),
                     isPast = true,
                     onAction = onRateCampsite,
+                    onView = onViewBooking,
                 )
                 else -> WaitingList(
                     waitingLists = waitingLists,
@@ -203,6 +209,7 @@ private fun BookingList(
     modifier: Modifier = Modifier,
     isPast: Boolean = false,
     onAction: (BookingCard) -> Unit,
+    onView: (BookingCard) -> Unit,
 ) {
     if (bookings.isEmpty()) {
         Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -226,6 +233,7 @@ private fun BookingList(
                 },
                 actionText = actionText(booking),
                 onAction = { onAction(booking) },
+                onView = { onView(booking) },
             )
         }
     }
@@ -237,6 +245,7 @@ private fun BookingCardItem(
     status: String,
     actionText: String,
     onAction: () -> Unit,
+    onView: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -273,12 +282,22 @@ private fun BookingCardItem(
 
             Spacer(Modifier.height(4.dp))
 
-            AppButton(
-                text = actionText,
-                onClick = onAction,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                variant = AppButtonVariant.Secondary,
-            )
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AppButton(
+                    text = "View",
+                    onClick = onView,
+                    modifier = Modifier.weight(1f),
+                )
+                AppButton(
+                    text = actionText,
+                    onClick = onAction,
+                    modifier = Modifier.weight(1f),
+                    variant = AppButtonVariant.Secondary,
+                )
+            }
         }
     }
 }

@@ -253,7 +253,8 @@ class ReserveStayController(
     private suspend fun loadTakenNights(campsiteId: String) {
         takenNights = takenDates(data.getCampsiteReservations(campsiteId), campsiteId)
     }
-
-    private fun Set<LocalDate>.daysIn(month: YearMonth): Set<Int> =
-        filter { YearMonth.from(it) == month }.map { it.dayOfMonth }.toSet()
 }
+
+/** Day-of-month numbers of the dates in this set that fall within [month]. */
+internal fun Set<LocalDate>.daysIn(month: YearMonth): Set<Int> =
+    filter { YearMonth.from(it) == month }.map { it.dayOfMonth }.toSet()

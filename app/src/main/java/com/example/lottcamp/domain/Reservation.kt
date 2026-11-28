@@ -3,6 +3,7 @@ import com.example.lottcamp.data.ReservationStatus
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /**
  * Domain model representing a confirmed campsite reservation.
@@ -50,6 +51,21 @@ fun takenDates(reservations: List<Reservation>, campsiteId: String): Set<LocalDa
         .filter { it.campsiteId == campsiteId && it.status == ReservationStatus.ACTIVE }
         .flatMap { it.nightDates() }
         .toSet()
+
+/** One-row CSV (with header) of this reservation; [campsite] supplies the name, location and price. */
+fun Reservation.toCsv(campsite: Campsite?): String {
+    val total = nights * (campsite?.pricePerNight ?: 0.0)
+    val fields = listOf(
+        id, status.name, campsite?.name.orEmpty(), campsite?.locationName.orEmpty(),
+        checkIn.toString(), checkOut.toString(), nights.toString(), guests.toString(),
+        "%.2f".format(Locale.US, total),
+    )
+    return "Reservation ID,Status,Campsite,Location,Check-in,Check-out,Nights,Guests,Total\n" +
+        fields.joinToString(",") { csvField(it) } + "\n"
+}
+
+private fun csvField(value: String): String =
+    if (value.any { it == ',' || it == '"' || it == '\n' }) "\"${value.replace("\"", "\"\"")}\"" else value
 
 /** Thrown when a reservation overlaps nights another entrant has already booked. */
 class DatesTakenException : IllegalStateException("Those dates were just booked. Pick different dates.")

@@ -138,7 +138,8 @@ fun EntrantNavGraph(
                 AppNavItem(
                     selected = currentRoute == EntrantRoutes.BOOKINGS ||
                             currentRoute == EntrantRoutes.RESERVE_STAY ||
-                            currentRoute == EntrantRoutes.RESERVATION_CONFIRMED,
+                            currentRoute == EntrantRoutes.RESERVATION_CONFIRMED ||
+                            currentRoute == EntrantRoutes.VIEW_RESERVATION,
                     onClick = {
                         navController.navigate(EntrantRoutes.BOOKINGS) {
                             launchSingleTop = true
@@ -259,6 +260,25 @@ fun EntrantNavGraph(
                 ReserveStayScreen(controller = reserveController)
             }
             composable(
+                route = EntrantRoutes.VIEW_RESERVATION,
+                arguments = listOf(navArgument("reservationId") { type = NavType.StringType }),
+            ) { entry ->
+                val reservationId = getArg(entry, "reservationId")
+                val viewController = remember(reservationId, scope, repository) {
+                    ReservationConfirmedController(
+                        reservationId = reservationId,
+                        appContext = context.applicationContext,
+                        scope = scope,
+                        data = repository,
+                        onViewBookings = back,
+                    )
+                }
+                LaunchedEffect(viewController) {
+                    viewController.refresh()
+                }
+                ReservationDetailsScreen(controller = viewController)
+            }
+            composable(
                 route = EntrantRoutes.RESERVATION_CONFIRMED,
                 arguments = listOf(navArgument("reservationId") { type = NavType.StringType }),
             ) { entry ->
@@ -266,6 +286,7 @@ fun EntrantNavGraph(
                 val confirmedController = remember(reservationId, scope, repository) {
                     ReservationConfirmedController(
                         reservationId = reservationId,
+                        appContext = context.applicationContext,
                         scope = scope,
                         data = repository,
                         onViewBookings = {

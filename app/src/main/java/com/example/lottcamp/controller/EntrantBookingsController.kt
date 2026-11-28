@@ -195,10 +195,15 @@ class EntrantBookingsController(
             try {
                 data.cancelReservation(booking.reservationId)
                 activeBookings.removeAll { it.reservationId == booking.reservationId }
+                navigate(EntrantRoutes.reservationConfirmed(booking.reservationId))
             } catch (e: Exception) {
                 error = "Couldn't cancel booking: ${e.message}"
             }
         }
+    }
+
+    fun onViewBookingClick(booking: BookingCard) {
+        navigate(EntrantRoutes.viewReservation(booking.reservationId))
     }
 
     fun onRateCampsiteClick(booking: BookingCard) {

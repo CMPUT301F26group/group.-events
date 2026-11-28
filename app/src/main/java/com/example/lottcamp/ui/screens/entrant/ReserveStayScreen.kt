@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.lottcamp.controller.ReserveStayController
+import com.example.lottcamp.domain.Campsite
 import com.example.lottcamp.ui.components.AppButton
 import com.example.lottcamp.ui.components.AppButtonVariant
 import com.example.lottcamp.ui.components.AppCalendar
@@ -70,136 +72,66 @@ fun ReserveStayScreen(
 ) {
     val campsite = controller.selectedCampsite
     val selection = controller.selection
+    val checkIn = selection.checkIn
+    val checkOut = selection.checkOut
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        AppTopBar("Reserve your stay", controller::onBackClick)
-
-        controller.error?.let { message ->
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+    if (campsite == null) {
+        Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            AppTopBar("Reserve your stay", controller::onBackClick)
+            controller.error?.let { ErrorText(it) }
         }
-
-        if (campsite != null) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionLabel("CAMPSITE")
-                    AppChipRow(
-                        labels = controller.campsites.map { it.name },
-                        selected = controller.campsites.indexOfFirst { it.id == campsite.id },
-                        onSelect = { controller.onCampsiteSelect(controller.campsites[it].id) },
-                    )
-                }
-
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        AppCalendar(
-                            year = controller.displayedYearMonth.year,
-                            month = controller.displayedYearMonth.monthValue,
-                            bookedDays = controller.selectedDaysInMonth,
-                            availableDays = controller.availableDaysInMonth,
-                            disabledDays = controller.takenDaysInMonth,
-                            onPreviousMonth = controller::onPreviousMonth,
-                            onNextMonth = controller::onNextMonth,
-                            onDayClick = controller::onDayClick,
-                        )
-
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
-                        val checkIn = selection.checkIn
-                        val checkOut = selection.checkOut
-                        AppInfoRow(
-                            label = "Dates",
-                            value = if (selection.isComplete && checkIn != null && checkOut != null) {
-                                formatStayRange(checkIn, checkOut)
-                            } else {
-                                "Pick your nights"
-                            },
-                        )
-                        AppInfoRow(
-                            label = "Total",
-                            value = if (selection.isComplete) {
-                                formatTotal(controller.totalPrice, selection.nights)
-                            } else {
-                                "-"
-                            },
-                        )
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionLabel("GUESTS - Up to ${campsite.maxOccupancy}")
-                    GuestStepper(
-                        guests = controller.guests,
-                        maxGuests = campsite.maxOccupancy,
-                        onChange = controller::onGuestsChange,
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable(onClick = controller::onViewRulesClick),
-                ) {
-                    Text(
-                        text = "View rules and cancellation policy",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                AppButton(
-                    text = "Decline",
-                    onClick = controller::onDeclineClick,
-                    modifier = Modifier.weight(1f),
-                    variant = AppButtonVariant.Secondary,
-                )
-                AppButton(
-                    text = "Reserve",
-                    onClick = controller::onReserveClick,
-                    modifier = Modifier.weight(1f),
-                    enabled = controller.canReserve,
-                )
-            }
+    } else {
+        ReserveStayLayout(
+            title = "Reserve your stay",
+            onBack = controller::onBackClick,
+            error = controller.error,
+            campsiteNames = controller.campsites.map { it.name },
+            selectedCampsite = controller.campsites.indexOfFirst { it.id == campsite.id },
+            onCampsiteSelect = { controller.onCampsiteSelect(controller.campsites[it].id) },
+            year = controller.displayedYearMonth.year,
+            month = controller.displayedYearMonth.monthValue,
+            bookedDays = controller.selectedDaysInMonth,
+            availableDays = controller.availableDaysInMonth,
+            disabledDays = controller.takenDaysInMonth,
+            onPreviousMonth = controller::onPreviousMonth,
+            onNextMonth = controller::onNextMonth,
+            onDayClick = controller::onDayClick,
+            datesText = if (selection.isComplete && checkIn != null && checkOut != null) {
+                formatStayRange(checkIn, checkOut)
+            } else {
+                "Pick your nights"
+            },
+            totalText = if (selection.isComplete) {
+                formatTotal(controller.totalPrice, selection.nights)
+            } else {
+                "-"
+            },
+            guests = controller.guests,
+            maxGuests = campsite.maxOccupancy,
+            onGuestsChange = controller::onGuestsChange,
+            guestsEnabled = true,
+            onViewRules = controller::onViewRulesClick,
+            modifier = modifier,
+        ) {
+            AppButton(
+                text = "Decline",
+                onClick = controller::onDeclineClick,
+                modifier = Modifier.weight(1f),
+                variant = AppButtonVariant.Secondary,
+            )
+            AppButton(
+                text = "Reserve",
+                onClick = controller::onReserveClick,
+                modifier = Modifier.weight(1f),
+                enabled = controller.canReserve,
+            )
         }
     }
 
     if (controller.showRules) {
         AppDialog(
             title = "Rules and cancellation policy",
-            message = campsite?.rulesAndPolicy?.takeIf { it.isNotBlank() }
-                ?: "This campsite hasn't posted rules yet.",
+            message = rulesMessage(campsite),
             dismissText = "Close",
             onDismiss = controller::dismissRules,
             confirmText = "I agree",
@@ -220,6 +152,159 @@ fun ReserveStayScreen(
     }
 }
 
+/** Rules text of [campsite], or a placeholder when it has none. */
+internal fun rulesMessage(campsite: Campsite?): String =
+    campsite?.rulesAndPolicy?.takeIf { it.isNotBlank() } ?: "This campsite hasn't posted rules yet."
+
+/**
+ * Stateless reserve-style page: campsite chips, calendar, dates and total, guest stepper, rules link
+ * and a bottom action row.
+ *
+ * @param title Top bar title.
+ * @param onBack Called when the top bar back button is tapped.
+ * @param error Error message shown under the top bar, or null.
+ * @param campsiteNames Labels of the campsite chips.
+ * @param selectedCampsite Index of the selected chip.
+ * @param onCampsiteSelect Called with the index of a tapped chip.
+ * @param year Year shown by the calendar.
+ * @param month Month (1-12) shown by the calendar.
+ * @param bookedDays Days of the month drawn as booked or selected.
+ * @param availableDays Days of the month that can be picked.
+ * @param disabledDays Days of the month that are unavailable.
+ * @param onPreviousMonth Called when the previous-month arrow is tapped.
+ * @param onNextMonth Called when the next-month arrow is tapped.
+ * @param onDayClick Called with the day of month that was tapped.
+ * @param datesText Value of the Dates row.
+ * @param totalText Value of the Total row.
+ * @param guests Current party size.
+ * @param maxGuests Largest allowed party size.
+ * @param onGuestsChange Called with the requested party size.
+ * @param guestsEnabled Whether the guest stepper can be used.
+ * @param onViewRules Called when the rules link is tapped.
+ * @param modifier Applied to the whole page.
+ * @param actions Buttons placed in the bottom row.
+ */
+@Composable
+internal fun ReserveStayLayout(
+    title: String,
+    onBack: () -> Unit,
+    error: String?,
+    campsiteNames: List<String>,
+    selectedCampsite: Int,
+    onCampsiteSelect: (Int) -> Unit,
+    year: Int,
+    month: Int,
+    bookedDays: Set<Int>,
+    availableDays: Set<Int>,
+    disabledDays: Set<Int>,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onDayClick: (Int) -> Unit,
+    datesText: String,
+    totalText: String,
+    guests: Int,
+    maxGuests: Int,
+    onGuestsChange: (Int) -> Unit,
+    guestsEnabled: Boolean,
+    onViewRules: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        AppTopBar(title, onBack)
+
+        error?.let { ErrorText(it) }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionLabel("CAMPSITE")
+                AppChipRow(labels = campsiteNames, selected = selectedCampsite, onSelect = onCampsiteSelect)
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    AppCalendar(
+                        year = year,
+                        month = month,
+                        bookedDays = bookedDays,
+                        availableDays = availableDays,
+                        disabledDays = disabledDays,
+                        onPreviousMonth = onPreviousMonth,
+                        onNextMonth = onNextMonth,
+                        onDayClick = onDayClick,
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+                    AppInfoRow(label = "Dates", value = datesText)
+                    AppInfoRow(label = "Total", value = totalText)
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionLabel("GUESTS - Up to $maxGuests")
+                GuestStepper(
+                    guests = guests,
+                    maxGuests = maxGuests,
+                    onChange = onGuestsChange,
+                    enabled = guestsEnabled,
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable(onClick = onViewRules),
+            ) {
+                Text(
+                    text = "View rules and cancellation policy",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            content = actions,
+        )
+    }
+}
+
+@Composable
+private fun ErrorText(message: String) {
+    Text(
+        text = message,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
+}
+
 @Composable
 private fun SectionLabel(text: String) {
     Text(
@@ -235,12 +320,13 @@ private fun GuestStepper(
     guests: Int,
     maxGuests: Int,
     onChange: (Int) -> Unit,
+    enabled: Boolean = true,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = { onChange(guests - 1) },
             modifier = Modifier.size(32.dp),
-            enabled = guests > 1,
+            enabled = enabled && guests > 1,
         ) {
             Icon(Icons.Filled.Remove, contentDescription = "Fewer guests", modifier = Modifier.size(18.dp))
         }
@@ -254,7 +340,7 @@ private fun GuestStepper(
         IconButton(
             onClick = { onChange(guests + 1) },
             modifier = Modifier.size(32.dp),
-            enabled = guests < maxGuests,
+            enabled = enabled && guests < maxGuests,
         ) {
             Icon(Icons.Filled.Add, contentDescription = "More guests", modifier = Modifier.size(18.dp))
         }
