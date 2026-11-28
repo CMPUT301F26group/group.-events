@@ -13,6 +13,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import coil3.compose.AsyncImage
 import com.example.lottcamp.controller.CampsiteDetailsController
 import com.example.lottcamp.controller.CampsiteFormController
 import com.example.lottcamp.controller.ChatController
+import com.example.lottcamp.controller.ChatThread
 import com.example.lottcamp.controller.LotteryFormController
 import com.example.lottcamp.controller.OwnerController
 import com.example.lottcamp.controller.OwnerHomeController
@@ -301,9 +303,21 @@ fun OwnerNavGraph(
             composable(OwnerRoutes.CHAT) { entry ->
                 val id = entry.arguments?.getString("id") ?: ""
                 val screen = remember(id) {
-                    ChatController(ownerId, id, controller, entrantRepo, ownerRepo, messageRepo, scope, back)
+                    ChatController(ownerId, id, messageRepo, scope, back) {
+                        val reservation = controller.reservations.find { it.id == id }
+                            ?: throw IllegalStateException("Reservation not found")
+                        ChatThread(
+                            myName = ownerRepo.getOwnerById(ownerId)?.name ?: "Campsite owner",
+                            otherId = reservation.entrantId,
+                            otherName = entrantRepo.getEntrantByAndroidId(reservation.entrantId)?.name ?: "Entrant",
+                            campsiteName = controller.campsite(reservation.campsiteId)?.name ?: "Campsite",
+                        )
+                    }
                 }
-                LaunchedEffect(id) { screen.refresh() }
+                DisposableEffect(screen) {
+                    screen.start()
+                    onDispose { screen.stop() }
+                }
                 ChatScreen(
                     title = screen.title,
                     subtitle = screen.subtitle,
@@ -316,6 +330,8 @@ fun OwnerNavGraph(
                     onDismissError = screen::clearError,
                     onBack = screen::onBackClick,
                     modifier = Modifier.padding(innerPadding),
+                    hasOlder = screen.hasOlder,
+                    onLoadOlder = screen::loadOlder,
                 )
             }
         }

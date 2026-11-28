@@ -16,6 +16,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,6 +31,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.lottcamp.controller.EntrantBookingsController
 import com.example.lottcamp.controller.EntrantCampsiteDetailsController
+import com.example.lottcamp.controller.EntrantMessagesController
 import com.example.lottcamp.controller.EntrantRoutes
 import com.example.lottcamp.controller.EntrantSearchController
 import com.example.lottcamp.controller.ReservationConfirmedController
@@ -41,6 +43,7 @@ import com.example.lottcamp.repository.EntrantRepository
 import com.example.lottcamp.ui.components.AppNavBar
 import com.example.lottcamp.ui.components.AppNavItem
 import com.example.lottcamp.ui.screens.ProfileRoutes
+import com.example.lottcamp.ui.screens.owner.ChatScreen
 import com.example.lottcamp.ui.screens.profileRoutes
 
 /**
@@ -91,24 +94,30 @@ fun EntrantNavGraph(
         EntrantBookingsController(entrantId = entrantId, scope = it, data = repository, navigate = go)
     }
 
+    val messagesController = rememberRetained("entrant/messages/$entrantId") {
+        EntrantMessagesController(entrantId, it, repository, navigate = go, back = back)
+    }
+
     // Reload the campsites whenever the search screen is shown again so ratings left on the
     // details screen appear on the listing cards right away.
     LaunchedEffect(currentRoute) {
         if (currentRoute == EntrantRoutes.SEARCH) searchController.refreshResults()
     }
 
-    val activeError = searchController.error ?: bookingsController.error
+    val activeError = searchController.error ?: bookingsController.error ?: messagesController.error
     activeError?.let { message ->
         AlertDialog(
             onDismissRequest = {
                 searchController.clearError()
                 bookingsController.clearError()
+                messagesController.clearError()
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         searchController.clearError()
                         bookingsController.clearError()
+                        messagesController.clearError()
                     }
                 ) {
                     Text("OK")
@@ -149,7 +158,7 @@ fun EntrantNavGraph(
                     icon = Icons.Outlined.CalendarToday,
                 )
                 AppNavItem(
-                    selected = currentRoute == EntrantRoutes.MESSAGES,
+                    selected = currentRoute == EntrantRoutes.MESSAGES || currentRoute == EntrantRoutes.CHAT,
                     onClick = {
                         navController.navigate(EntrantRoutes.MESSAGES) {
                             launchSingleTop = true
@@ -193,7 +202,33 @@ fun EntrantNavGraph(
                 EntrantBookingsScreen(controller = bookingsController)
             }
             composable(EntrantRoutes.MESSAGES) {
-                EntrantMessagesScreen(navController, Modifier)
+                LaunchedEffect(messagesController) { messagesController.refresh() }
+                EntrantMessagesScreen(controller = messagesController)
+            }
+            composable(
+                route = EntrantRoutes.CHAT,
+                arguments = listOf(navArgument("reservationId") { type = NavType.StringType }),
+            ) { entry ->
+                val reservationId = getArg(entry, "reservationId")
+                val chat = remember(reservationId) { messagesController.chat(reservationId) }
+                DisposableEffect(chat) {
+                    chat.start()
+                    onDispose { chat.stop() }
+                }
+                ChatScreen(
+                    title = chat.title,
+                    subtitle = chat.subtitle,
+                    bubbles = chat.bubbles,
+                    draft = chat.draft,
+                    onDraftChange = chat::onDraftChange,
+                    sending = chat.sending,
+                    onSend = chat::onSendClick,
+                    error = chat.error,
+                    onDismissError = chat::clearError,
+                    onBack = chat::onBackClick,
+                    hasOlder = chat.hasOlder,
+                    onLoadOlder = chat::loadOlder,
+                )
             }
             profileRoutes(navController, userId = entrantId, entrantRepo = repository)
             composable(

@@ -13,6 +13,10 @@ object EntrantRoutes {
     const val RESERVE_STAY = "entrant/lottery/{entryId}/reserve"
     const val RESERVATION_CONFIRMED = "entrant/reservation/{reservationId}/confirmed"
     const val VIEW_RESERVATION = "entrant/reservation/{reservationId}"
+    const val CHAT = "entrant/messages/{reservationId}"
+
+    /** Route to the message thread with the owner of the reservation [reservationId]. */
+    fun chat(reservationId: String) = CHAT.replace("{reservationId}", reservationId)
 
     /** Route to the details screen for the campsite with [campsiteId]. */
     fun campsiteDetails(campsiteId: String) =
