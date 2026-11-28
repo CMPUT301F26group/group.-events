@@ -6,6 +6,8 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +16,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModelProvider
 import com.example.lottcamp.controller.RegistrationController
+import com.example.lottcamp.controller.RetainedControllers
 import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.ui.screens.RegistrationScreen
 import com.example.lottcamp.ui.screens.admin.AdminNavGraph
@@ -23,6 +27,7 @@ import com.example.lottcamp.ui.screens.owner.OwnerNavGraph
 import com.example.lottcamp.ui.theme.LottCampTheme
 
 class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalMaterial3Api::class)
     @SuppressLint("HardwareIds")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +41,7 @@ class MainActivity : ComponentActivity() {
 
                 // Saves each role's back stack so it comes back after switching roles
                 val roleScreens = rememberSaveableStateHolder()
+                var reloading by remember { mutableStateOf(false) }
 
                 val registrationController = remember(androidId, scope) {
                     RegistrationController(
@@ -78,23 +84,37 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    else -> roleScreens.SaveableStateProvider(role.name) {
-                        when (role) {
-                            UserRole.ADMIN -> AdminNavGraph(
-                                roles = availableRoles,
-                                onRoleSelected = { activeRole = it },
-                            )
+                    // Pulling down forgets every controller and drops the screens for one frame, so their
+                    // back stack is saved, then shows them again: all data reloads on the same page
+                    else -> PullToRefreshBox(
+                        isRefreshing = false,
+                        onRefresh = {
+                            ViewModelProvider(this@MainActivity)[RetainedControllers::class.java].clear()
+                            reloading = true
+                        },
+                    ) {
+                        if (reloading) {
+                            LaunchedEffect(Unit) { reloading = false }
+                        } else {
+                            roleScreens.SaveableStateProvider(role.name) {
+                                when (role) {
+                                    UserRole.ADMIN -> AdminNavGraph(
+                                        roles = availableRoles,
+                                        onRoleSelected = { activeRole = it },
+                                    )
 
-                            UserRole.ENTRANT -> EntrantNavGraph(
-                                roles = availableRoles,
-                                onRoleSelected = { activeRole = it },
-                            )
+                                    UserRole.ENTRANT -> EntrantNavGraph(
+                                        roles = availableRoles,
+                                        onRoleSelected = { activeRole = it },
+                                    )
 
-                            UserRole.OWNER -> OwnerNavGraph(
-                                ownerId = androidId,
-                                availableRoles = availableRoles,
-                                onRoleChange = { activeRole = it },
-                            )
+                                    UserRole.OWNER -> OwnerNavGraph(
+                                        ownerId = androidId,
+                                        availableRoles = availableRoles,
+                                        onRoleChange = { activeRole = it },
+                                    )
+                                }
+                            }
                         }
                     }
                 }

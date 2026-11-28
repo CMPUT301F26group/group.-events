@@ -22,6 +22,9 @@ class RetainedControllers : ViewModel() {
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> get(key: String, create: (CoroutineScope) -> T): T =
         controllers.getOrPut(key) { create(viewModelScope) } as T
+
+    /** Forgets every controller, so the next screens create them again and reload their data. */
+    fun clear() = controllers.clear()
 }
 
 /**
