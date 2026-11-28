@@ -6,6 +6,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.LaunchedEffect
@@ -16,6 +17,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
 import androidx.lifecycle.ViewModelProvider
 import com.example.lottcamp.controller.RegistrationController
 import com.example.lottcamp.controller.RetainedControllers
@@ -42,6 +49,22 @@ class MainActivity : ComponentActivity() {
                 // Saves each role's back stack so it comes back after switching roles
                 val roleScreens = rememberSaveableStateHolder()
                 var reloading by remember { mutableStateOf(false) }
+
+                val pullOnlyFromTop = remember {
+                    object : NestedScrollConnection {
+                        var listScrolled = false
+
+                        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                            if (source == NestedScrollSource.UserInput && consumed.y != 0f) listScrolled = true
+                            return if (listScrolled) available else Offset.Zero
+                        }
+
+                        override suspend fun onPreFling(available: Velocity): Velocity {
+                            listScrolled = false
+                            return Velocity.Zero
+                        }
+                    }
+                }
 
                 val registrationController = remember(androidId, scope) {
                     RegistrationController(
@@ -83,9 +106,6 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
-
-                    // Pulling down forgets every controller and drops the screens for one frame, so their
-                    // back stack is saved, then shows them again: all data reloads on the same page
                     else -> PullToRefreshBox(
                         isRefreshing = false,
                         onRefresh = {
@@ -93,26 +113,28 @@ class MainActivity : ComponentActivity() {
                             reloading = true
                         },
                     ) {
-                        if (reloading) {
-                            LaunchedEffect(Unit) { reloading = false }
-                        } else {
-                            roleScreens.SaveableStateProvider(role.name) {
-                                when (role) {
-                                    UserRole.ADMIN -> AdminNavGraph(
-                                        roles = availableRoles,
-                                        onRoleSelected = { activeRole = it },
-                                    )
+                        Box(Modifier.nestedScroll(pullOnlyFromTop)) {
+                            if (reloading) {
+                                LaunchedEffect(Unit) { reloading = false }
+                            } else {
+                                roleScreens.SaveableStateProvider(role.name) {
+                                    when (role) {
+                                        UserRole.ADMIN -> AdminNavGraph(
+                                            roles = availableRoles,
+                                            onRoleSelected = { activeRole = it },
+                                        )
 
-                                    UserRole.ENTRANT -> EntrantNavGraph(
-                                        roles = availableRoles,
-                                        onRoleSelected = { activeRole = it },
-                                    )
+                                        UserRole.ENTRANT -> EntrantNavGraph(
+                                            roles = availableRoles,
+                                            onRoleSelected = { activeRole = it },
+                                        )
 
-                                    UserRole.OWNER -> OwnerNavGraph(
-                                        ownerId = androidId,
-                                        availableRoles = availableRoles,
-                                        onRoleChange = { activeRole = it },
-                                    )
+                                        UserRole.OWNER -> OwnerNavGraph(
+                                            ownerId = androidId,
+                                            availableRoles = availableRoles,
+                                            onRoleChange = { activeRole = it },
+                                        )
+                                    }
                                 }
                             }
                         }
