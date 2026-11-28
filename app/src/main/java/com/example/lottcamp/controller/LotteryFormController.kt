@@ -41,9 +41,18 @@ class LotteryFormController(
 
     private var existing by mutableStateOf<Lottery?>(null)
 
-    /** Campsites that can be ticked: the owner's own, plus any already in the lottery being edited. */
+    /** Whether other owners' campsites are listed too. */
+    var showOthers by mutableStateOf(false)
+        private set
+    private var others by mutableStateOf(emptyList<Campsite>())
+
+    /**
+     * Campsites that can be ticked: the owner's own, any already in the lottery being edited,
+     * and other owners' campsites when [showOthers] is on (ticked ones stay listed when it is off).
+     */
     val options: List<Campsite>
-        get() = (owner.campsites + (existing?.campsites ?: emptyList())).distinctBy { it.id }
+        get() = (owner.campsites + (existing?.campsites ?: emptyList()) +
+            others.filter { showOthers || it.id in selectedIds }).distinctBy { it.id }
 
     var selectedIds by mutableStateOf(setOfNotNull(preselectedCampsiteId))
         private set
@@ -69,6 +78,19 @@ class LotteryFormController(
 
     fun onCampsiteToggle(id: String) {
         selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
+    }
+
+    /** Shows or hides other owners' campsites, loading them the first time. */
+    fun onShowOthersToggle() {
+        showOthers = !showOthers
+        if (!showOthers || others.isNotEmpty()) return
+        scope.launch {
+            try {
+                others = owner.otherOwnersCampsites()
+            } catch (e: Exception) {
+                formError = "Couldn't load other owners' campsites: ${e.message}"
+            }
+        }
     }
 
     fun onRegistrationStartChange(value: Long) { registrationStart = value }
@@ -132,7 +154,7 @@ class LotteryFormController(
                     lotteries.saveLottery(
                         Lottery(
                             id = lotteryId ?: "",
-                            ownerId = ownerId,
+                            ownerId = existing?.ownerId ?: ownerId,
                             campsites = campsites,
                             registrationStart = Instant.ofEpochMilli(regStart!!),
                             registrationEnd = Instant.ofEpochMilli(regEnd!!),

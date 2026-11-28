@@ -414,6 +414,8 @@ private fun LotteryForm(screen: LotteryFormController, modifier: Modifier) {
         options = screen.options,
         selectedIds = screen.selectedIds,
         onCampsiteToggle = screen::onCampsiteToggle,
+        showOthers = screen.showOthers,
+        onShowOthersToggle = screen::onShowOthersToggle,
         registrationStart = screen.registrationStart,
         onRegistrationStartChange = screen::onRegistrationStartChange,
         registrationEnd = screen.registrationEnd,

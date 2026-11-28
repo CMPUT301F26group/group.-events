@@ -38,6 +38,9 @@ class OwnerController(
 
     fun campsite(id: String) = campsites.find { it.id == id }
 
+    /** Campsites listed by every other owner, for shared lotteries (US 02.04.08). */
+    suspend fun otherOwnersCampsites(): List<Campsite> = data.getAllCampsites().filter { it.ownerId != ownerId }
+
     fun latestLottery(): Lottery? = lotteries.maxByOrNull { it.registrationStart }
 
     fun lotteryFor(campsiteId: String): Lottery? {
@@ -69,7 +72,9 @@ class OwnerController(
 
     private suspend fun load() {
         val newCampsites = data.getCampsitesByOwner(ownerId)
-        val newLotteries = lotteryData.getLotteriesByOwner(ownerId)
+        // Own lotteries plus ones other owners created that include this owner's campsites (US 02.04.08)
+        val newLotteries = (lotteryData.getLotteriesByOwner(ownerId) +
+            newCampsites.flatMap { lotteryData.getLotteriesForCampsite(it.id) }).distinctBy { it.id }
         val newReservations = reservationData.getReservationsForCampsites(newCampsites.map { it.id })
 
         campsites.clear(); campsites.addAll(newCampsites)
