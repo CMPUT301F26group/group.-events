@@ -212,10 +212,23 @@ open class EntrantRepository(
     open suspend fun getLotteryEntry(entryId: String): LotteryEntry? =
         lotteryEntryRepo.getEntryById(entryId)
 
-    /** Gives up the win on the entry with [entryId]. */
+    /**
+     * Gives up the win on the entry with [entryId] and, while the lottery can still be reserved,
+     * offers the freed spot to a random entrant who wasn't selected, notifying them.
+     */
     open suspend fun declineWin(entryId: String) {
         val entry = getLotteryEntry(entryId) ?: error("Lottery entry not found.")
         saveLotteryEntry(entry.decline())
+
+        val lottery = getLottery(entry.lotteryId)?.takeIf { it.isReservable() } ?: return
+        val next = lotteryEntryRepo.getEntriesForLottery(entry.lotteryId)
+            .filter { it.status == EntryStatus.LOST }.randomOrNull() ?: return
+        saveLotteryEntry(next.copy(status = EntryStatus.WON))
+        val person = getEntrantByAndroidId(next.entrantId)
+        if (person?.notificationsEnabled != false) {
+            val names = lottery.campsites.joinToString(", ") { it.name }
+            NotificationRepository(db).send(listOf(lotteryResultNotification(next.entrantId, person?.name ?: "", names, true)))
+        }
     }
 
     /** Stores [entry] over the existing entry with the same id. */

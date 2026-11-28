@@ -2,6 +2,7 @@ package com.example.lottcamp.repository
 
 import com.example.lottcamp.data.NotificationDoc
 import com.google.firebase.Firebase
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.tasks.await
@@ -26,3 +27,16 @@ class NotificationRepository(
         return snapshot.documents.mapNotNull { it.toObject(NotificationDoc::class.java) }
     }
 }
+
+/** System notification telling [recipientId] whether they won the lottery for [campsiteNames]. */
+fun lotteryResultNotification(recipientId: String, recipientName: String, campsiteNames: String, won: Boolean) =
+    NotificationDoc(
+        title = if (won) "You won the lottery" else "Lottery result",
+        senderId = null,
+        senderName = "System",
+        recipientId = recipientId,
+        recipientName = recipientName,
+        message = if (won) "You won a spot at $campsiteNames. Open Bookings to reserve your dates."
+        else "You weren't selected for $campsiteNames this time.",
+        sentAt = Timestamp.now(),
+    )

@@ -292,6 +292,11 @@ open class SampleEntrantRepository : EntrantRepository() {
         entries.replaceAll { if (it.id == entry.id) entry else it }
     }
 
+    /** Only marks the entry declined: sample data has no other entrants to offer the spot to. */
+    override suspend fun declineWin(entryId: String) {
+        saveLotteryEntry(getLotteryEntry(entryId)?.decline() ?: error("Lottery entry not found."))
+    }
+
     override suspend fun getLottery(lotteryId: String): Lottery? =
         lotteries.firstOrNull { it.id == lotteryId }
 
