@@ -136,6 +136,7 @@ fun ReserveStayScreen(
             onDismiss = controller::dismissRules,
             confirmText = "I agree",
             onConfirm = controller::onAgreeToRules,
+            confirmVariant = AppButtonVariant.Primary,
         )
     }
 

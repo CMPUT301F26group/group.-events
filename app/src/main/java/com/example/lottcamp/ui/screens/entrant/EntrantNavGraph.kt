@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens.entrant
 
+import com.example.lottcamp.ui.components.AppNoticeDialog
 import android.os.Build
 import android.provider.Settings
 import androidx.annotation.RequiresApi
@@ -10,11 +11,9 @@ import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -105,28 +104,11 @@ fun EntrantNavGraph(
     }
 
     val activeError = searchController.error ?: bookingsController.error ?: messagesController.error
-    activeError?.let { message ->
-        AlertDialog(
-            onDismissRequest = {
-                searchController.clearError()
-                bookingsController.clearError()
-                messagesController.clearError()
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        searchController.clearError()
-                        bookingsController.clearError()
-                        messagesController.clearError()
-                    }
-                ) {
-                    Text("OK")
-                }
-            },
-            title = { Text("Something went wrong") },
-            text = { Text(message) },
-        )
-    }
+    AppNoticeDialog(activeError, {
+        searchController.clearError()
+        bookingsController.clearError()
+        messagesController.clearError()
+    })
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

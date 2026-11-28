@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens.admin
 
+import com.example.lottcamp.ui.components.AppNoticeDialog
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -7,11 +8,9 @@ import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -55,14 +54,7 @@ fun AdminNavGraph(
     val go: (String) -> Unit = { navController.navigate(it) }
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
-    controller.error?.let { message ->
-        AlertDialog(
-            onDismissRequest = { controller.clearError() },
-            confirmButton = { TextButton(onClick = { controller.clearError() }) { Text("OK") } },
-            title = { Text("Something went wrong") },
-            text = { Text(message) },
-        )
-    }
+    AppNoticeDialog(controller.error, { controller.clearError() })
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

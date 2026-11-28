@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens.owner
 
+import com.example.lottcamp.ui.components.AppNoticeDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -11,11 +12,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,14 +41,7 @@ fun OwnerNotificationsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    error?.let {
-        AlertDialog(
-            onDismissRequest = onDismissError,
-            confirmButton = { TextButton(onClick = onDismissError) { Text("OK") } },
-            title = { Text("Something went wrong") },
-            text = { Text(it) },
-        )
-    }
+    AppNoticeDialog(error, onDismissError)
 
     Column(modifier = modifier.fillMaxSize()) {
         AppTopBar(title = "Notifications", onBack = onBack)

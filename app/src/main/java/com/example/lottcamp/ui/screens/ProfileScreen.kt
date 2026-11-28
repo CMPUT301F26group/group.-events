@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens
 
+import com.example.lottcamp.ui.components.AppNoticeDialog
 import android.annotation.SuppressLint
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,13 +26,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -345,14 +344,7 @@ fun ProfileScreen(
         )
     }
 
-    controller.error?.let { message ->
-        AlertDialog(
-            onDismissRequest = controller::clearError,
-            confirmButton = { TextButton(onClick = controller::clearError) { Text("OK") } },
-            title = { Text("Something went wrong") },
-            text = { Text(message) },
-        )
-    }
+    AppNoticeDialog(controller.error, controller::clearError)
 }
 
 /** Policies and guidelines page opened from [ProfileScreen]. */

@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens.entrant
 
+import com.example.lottcamp.ui.components.AppNoticeDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,13 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +25,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.lottcamp.controller.ReservationConfirmedController
 import com.example.lottcamp.ui.components.AppButton
-import com.example.lottcamp.ui.components.AppDialog
 import com.example.lottcamp.ui.components.AppInfoRow
 import com.example.lottcamp.ui.components.AppTopBar
 
@@ -185,14 +183,7 @@ fun ReservationDetailsScreen(
     }
 
     if (controller.showRules) {
-        AppDialog(
-            title = "Rules and cancellation policy",
-            message = rulesMessage(campsite),
-            dismissText = "Close",
-            onDismiss = controller::dismissRules,
-            confirmText = "OK",
-            onConfirm = controller::dismissRules,
-        )
+        AppNoticeDialog(rulesMessage(campsite), controller::dismissRules, title = "Rules and cancellation policy")
     }
 }
 
@@ -218,12 +209,5 @@ private fun LoadingOrError(error: String?) {
 /** Dialog showing the CSV save result [notice]; hidden when it is null. */
 @Composable
 private fun CsvNoticeDialog(notice: String?, onDismiss: () -> Unit) {
-    notice?.let {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
-            title = { Text("CSV") },
-            text = { Text(it) },
-        )
-    }
+    AppNoticeDialog(notice, onDismiss, title = "CSV")
 }

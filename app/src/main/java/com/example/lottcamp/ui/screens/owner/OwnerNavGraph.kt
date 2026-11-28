@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens.owner
 
+import com.example.lottcamp.ui.components.AppNoticeDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -7,11 +8,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -105,14 +104,7 @@ fun OwnerNavGraph(
         else -> MainTab.Explore
     }
 
-    controller.error?.let { message ->
-        AlertDialog(
-            onDismissRequest = { controller.clearError() },
-            confirmButton = { TextButton(onClick = { controller.clearError() }) { Text("OK") } },
-            title = { Text("Something went wrong") },
-            text = { Text(message) },
-        )
-    }
+    AppNoticeDialog(controller.error, { controller.clearError() })
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),

@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens.entrant
 
+import com.example.lottcamp.ui.components.AppButtonVariant
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
@@ -138,6 +139,7 @@ fun EntrantQrScannerScreen(
             onDismiss = onClose,
             confirmText = "Scan again",
             onConfirm = onDismissNotFound,
+            confirmVariant = AppButtonVariant.Primary,
         )
     }
 
