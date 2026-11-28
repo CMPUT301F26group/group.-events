@@ -8,8 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.example.lottcamp.data.ReservationStatus
 import com.example.lottcamp.domain.Campsite
+import com.example.lottcamp.domain.takenDates
 import com.example.lottcamp.ui.components.QrCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -51,19 +51,10 @@ class CampsiteDetailsController(
 
     /** Days of the shown month that have an active reservation. Check-out day isn't counted. */
     val bookedDays: Set<Int>
-        get() {
-            val days = mutableSetOf<Int>()
-            owner.reservations
-                .filter { it.campsiteId == campsiteId && it.status == ReservationStatus.ACTIVE }
-                .forEach { reservation ->
-                    var day = reservation.checkIn
-                    while (day.isBefore(reservation.checkOut)) {
-                        if (day.year == year && day.monthValue == month) days.add(day.dayOfMonth)
-                        day = day.plusDays(1)
-                    }
-                }
-            return days
-        }
+        get() = takenDates(owner.reservations, campsiteId)
+            .filter { it.year == year && it.monthValue == month }
+            .map { it.dayOfMonth }
+            .toSet()
 
     /** "View lottery" when the campsite already has one, otherwise "Create lottery". */
     val lotteryText: String

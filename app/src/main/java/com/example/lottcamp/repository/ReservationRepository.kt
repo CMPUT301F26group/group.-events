@@ -22,6 +22,10 @@ class ReservationRepository(
         return snapshot.documents.mapNotNull { it.toObject(ReservationDoc::class.java)?.toDomain() }
     }
 
+    /** The reservation with [id], or null if it does not exist. */
+    suspend fun getReservationById(id: String): Reservation? =
+        collection.document(id).get().await().toObject(ReservationDoc::class.java)?.toDomain()
+
     suspend fun saveReservation(reservation: Reservation): String {
         val doc = reservation.toDoc()
         return if (doc.id.isEmpty()) {

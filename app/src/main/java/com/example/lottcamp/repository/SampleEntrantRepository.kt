@@ -259,6 +259,23 @@ open class SampleEntrantRepository : EntrantRepository() {
     override suspend fun getReservations(entrantId: String): List<Reservation> =
         reservations.toList()
 
+    override suspend fun getReservation(reservationId: String): Reservation? =
+        reservations.firstOrNull { it.id == reservationId }
+
+    override suspend fun getCampsiteReservations(campsiteId: String): List<Reservation> =
+        reservations.filter { it.campsiteId == campsiteId }
+
+    override suspend fun saveReservation(reservation: Reservation): String {
+        val saved = if (reservation.id.isBlank()) {
+            reservation.copy(id = "RES-NEW-${reservations.size + 1}")
+        } else {
+            reservation
+        }
+        val index = reservations.indexOfFirst { it.id == saved.id }
+        if (index == -1) reservations.add(saved) else reservations[index] = saved
+        return saved.id
+    }
+
     override suspend fun cancelReservation(reservationId: String) {
         reservations.replaceAll {
             if (it.id == reservationId) it.copy(status = ReservationStatus.CANCELLED) else it
@@ -267,6 +284,13 @@ open class SampleEntrantRepository : EntrantRepository() {
 
     override suspend fun getLotteryEntries(entrantId: String): List<LotteryEntry> =
         entries.toList()
+
+    override suspend fun getLotteryEntry(entryId: String): LotteryEntry? =
+        entries.firstOrNull { it.id == entryId }
+
+    override suspend fun saveLotteryEntry(entry: LotteryEntry) {
+        entries.replaceAll { if (it.id == entry.id) entry else it }
+    }
 
     override suspend fun getLottery(lotteryId: String): Lottery? =
         lotteries.firstOrNull { it.id == lotteryId }

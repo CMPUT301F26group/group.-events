@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.example.lottcamp.controller.BookingCard
 import com.example.lottcamp.controller.EntrantBookingsController
 import com.example.lottcamp.controller.WaitingListCard
+import com.example.lottcamp.controller.WonLotteryCard
 import com.example.lottcamp.data.EntryStatus
 import com.example.lottcamp.data.ReservationStatus
 import com.example.lottcamp.domain.Reservation
@@ -66,11 +67,13 @@ fun EntrantBookingsScreen(
         activeBookings = controller.activeBookings,
         pastBookings = controller.pastBookings,
         waitingLists = controller.waitingLists,
+        wonLotteries = controller.wonLotteries,
         isLoading = controller.isLoading,
         modifier = modifier,
         onCancelBooking = controller::onCancelBookingClick,
         onRateCampsite = controller::onRateCampsiteClick,
         onLeaveWaitingList = controller::onLeaveWaitingListClick,
+        onChooseDates = controller::onChooseDatesClick,
     )
 
     controller.bookingToCancel?.let { booking ->
@@ -105,12 +108,14 @@ fun EntrantBookingsScreen(
  * @param activeBookings Confirmed reservations that have not ended yet.
  * @param pastBookings Completed or ended reservations.
  * @param waitingLists Lotteries the entrant is currently waiting on.
+ * @param wonLotteries Lotteries the entrant won that can still be reserved.
  * @param modifier Applied to the whole screen.
  * @param isLoading Whether the booking data is still loading.
  * @param initialTab Tab selected when the screen first appears: 0 Active, 1 Past, 2 Waiting lists.
  * @param onCancelBooking Invoked by a "Cancel reservation" button.
  * @param onRateCampsite Invoked by a "Rate campsite" or "Edit review" button.
  * @param onLeaveWaitingList Invoked by a "Leave waiting list" button.
+ * @param onChooseDates Invoked by a "Choose dates" button on a won lottery.
  */
 @Composable
 private fun BookingsContent(
@@ -118,11 +123,13 @@ private fun BookingsContent(
     pastBookings: List<BookingCard>,
     waitingLists: List<WaitingListCard>,
     modifier: Modifier = Modifier,
+    wonLotteries: List<WonLotteryCard> = emptyList(),
     isLoading: Boolean = false,
     initialTab: Int = 0,
     onCancelBooking: (BookingCard) -> Unit = {},
     onRateCampsite: (BookingCard) -> Unit = {},
     onLeaveWaitingList: (WaitingListCard) -> Unit = {},
+    onChooseDates: (WonLotteryCard) -> Unit = {},
 ) {
     val tabs = listOf("Active", "Past", "Waiting lists")
     var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
@@ -178,8 +185,10 @@ private fun BookingsContent(
                 )
                 else -> WaitingList(
                     waitingLists = waitingLists,
+                    wonLotteries = wonLotteries,
                     modifier = Modifier.weight(1f),
                     onLeave = onLeaveWaitingList,
+                    onChooseDates = onChooseDates,
                 )
             }
         }
@@ -277,10 +286,12 @@ private fun BookingCardItem(
 @Composable
 private fun WaitingList(
     waitingLists: List<WaitingListCard>,
+    wonLotteries: List<WonLotteryCard>,
     modifier: Modifier = Modifier,
     onLeave: (WaitingListCard) -> Unit,
+    onChooseDates: (WonLotteryCard) -> Unit,
 ) {
-    if (waitingLists.isEmpty()) {
+    if (waitingLists.isEmpty() && wonLotteries.isEmpty()) {
         Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             AppMutedText("You're not on any waiting lists")
         }
@@ -292,6 +303,12 @@ private fun WaitingList(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(bottom = 16.dp),
     ) {
+        items(wonLotteries, key = { "won-${it.entryId}" }) { won ->
+            WonLotteryCardItem(
+                won = won,
+                onChooseDates = { onChooseDates(won) },
+            )
+        }
         items(waitingLists, key = { it.entryId }) { waiting ->
             WaitingListCardItem(
                 waiting = waiting,
@@ -343,6 +360,46 @@ private fun WaitingListCardItem(
                 onClick = onLeave,
                 modifier = Modifier.fillMaxWidth(),
                 variant = AppButtonVariant.Secondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WonLotteryCardItem(
+    won: WonLotteryCard,
+    onChooseDates: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = won.campsiteNames,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            Text(
+                text = "You won! Choose your dates by ${formatDate(won.deadline)}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            Spacer(Modifier.height(4.dp))
+
+            AppButton(
+                text = "Choose dates",
+                onClick = onChooseDates,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

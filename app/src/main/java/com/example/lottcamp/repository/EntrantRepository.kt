@@ -1,9 +1,11 @@
 package com.example.lottcamp.repository
 
 import com.example.lottcamp.data.EntrantDoc
+import com.example.lottcamp.data.EntryStatus
 import com.example.lottcamp.data.ReservationStatus
 import com.example.lottcamp.data.ReviewDoc
 import com.example.lottcamp.domain.Campsite
+import com.example.lottcamp.domain.DatesTakenException
 import com.example.lottcamp.domain.Entrant
 import com.example.lottcamp.domain.Lottery
 import com.example.lottcamp.domain.LotteryEntry
@@ -156,6 +158,40 @@ open class EntrantRepository(
     open suspend fun getReservations(entrantId: String): List<Reservation> =
         reservationRepo.getReservationsForEntrant(entrantId)
 
+    /** The reservation with [reservationId], or null if it does not exist. */
+    open suspend fun getReservation(reservationId: String): Reservation? =
+        reservationRepo.getReservationById(reservationId)
+
+    /** Every reservation on [campsiteId], whoever made it. */
+    open suspend fun getCampsiteReservations(campsiteId: String): List<Reservation> =
+        reservationRepo.getReservationsForCampsite(campsiteId)
+
+    /**
+     * Reserves [reservation] for the winner of the lottery entry [entryId] and marks the entry booked.
+     *
+     * Fails if the entry is not a win, the lottery is no longer reservable, or the dates overlap
+     * an active reservation. The check and the writes are not atomic, so two winners reserving at
+     * the same moment can still overlap. Returns the new reservation's id.
+     */
+    open suspend fun reserve(entryId: String, reservation: Reservation): String {
+        val entry = getLotteryEntry(entryId) ?: error("Lottery entry not found.")
+        check(entry.status == EntryStatus.WON) { "Only winners can reserve." }
+        val lottery = getLottery(entry.lotteryId) ?: error("Lottery not found.")
+        check(lottery.isReservable()) { "The booking window has started." }
+        if (reservation.conflictsWith(getCampsiteReservations(reservation.campsiteId))) {
+            throw DatesTakenException()
+        }
+        val id = saveReservation(
+            reservation.copy(entrantId = entry.entrantId, lotteryId = entry.lotteryId)
+        )
+        saveLotteryEntry(entry.book())
+        return id
+    }
+
+    /** Stores [reservation], returning its id (a new one when it has none). */
+    open suspend fun saveReservation(reservation: Reservation): String =
+        reservationRepo.saveReservation(reservation)
+
     /** Marks the reservation with [reservationId] as cancelled. */
     open suspend fun cancelReservation(reservationId: String) {
         reservationRepo.updateReservationStatus(reservationId, ReservationStatus.CANCELLED.name)
@@ -166,6 +202,21 @@ open class EntrantRepository(
     /** Every lottery entry belonging to [entrantId]. */
     open suspend fun getLotteryEntries(entrantId: String): List<LotteryEntry> =
         lotteryEntryRepo.getEntriesForEntrant(entrantId)
+
+    /** The lottery entry with [entryId], or null if it does not exist. */
+    open suspend fun getLotteryEntry(entryId: String): LotteryEntry? =
+        lotteryEntryRepo.getEntryById(entryId)
+
+    /** Gives up the win on the entry with [entryId]. */
+    open suspend fun declineWin(entryId: String) {
+        val entry = getLotteryEntry(entryId) ?: error("Lottery entry not found.")
+        saveLotteryEntry(entry.decline())
+    }
+
+    /** Stores [entry] over the existing entry with the same id. */
+    open suspend fun saveLotteryEntry(entry: LotteryEntry) {
+        lotteryEntryRepo.saveEntry(entry)
+    }
 
     /** The lottery with [lotteryId], or null if it does not exist. */
     open suspend fun getLottery(lotteryId: String): Lottery? =

@@ -32,6 +32,8 @@ import com.example.lottcamp.controller.EntrantBookingsController
 import com.example.lottcamp.controller.EntrantCampsiteDetailsController
 import com.example.lottcamp.controller.EntrantRoutes
 import com.example.lottcamp.controller.EntrantSearchController
+import com.example.lottcamp.controller.ReservationConfirmedController
+import com.example.lottcamp.controller.ReserveStayController
 import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.repository.EntrantRepository
 import com.example.lottcamp.ui.components.AppNavBar
@@ -138,7 +140,9 @@ fun EntrantNavGraph(
                     icon = Icons.Outlined.Home,
                 )
                 AppNavItem(
-                    selected = currentRoute == EntrantRoutes.BOOKINGS,
+                    selected = currentRoute == EntrantRoutes.BOOKINGS ||
+                            currentRoute == EntrantRoutes.RESERVE_STAY ||
+                            currentRoute == EntrantRoutes.RESERVATION_CONFIRMED,
                     onClick = {
                         navController.navigate(EntrantRoutes.BOOKINGS) {
                             launchSingleTop = true
@@ -231,6 +235,54 @@ fun EntrantNavGraph(
                 val campsiteId = getArg(entry, "campsiteId")
                 val rating = entry.arguments?.getInt("rating") ?: 0
                 EntrantRatingSubmittedScreen(navController, Modifier, campsiteId, rating, repository)
+            }
+            composable(
+                route = EntrantRoutes.RESERVE_STAY,
+                arguments = listOf(navArgument("entryId") { type = NavType.StringType }),
+            ) { entry ->
+                val entryId = getArg(entry, "entryId")
+                val reserveController = remember(entryId, scope, repository) {
+                    ReserveStayController(
+                        entryId = entryId,
+                        scope = scope,
+                        data = repository,
+                        onReserved = { id ->
+                            navController.navigate(EntrantRoutes.reservationConfirmed(id)) {
+                                popUpTo(EntrantRoutes.BOOKINGS)
+                            }
+                        },
+                        onDeclined = {
+                            navController.popBackStack(EntrantRoutes.BOOKINGS, inclusive = false)
+                        },
+                        back = back,
+                    )
+                }
+                LaunchedEffect(reserveController) {
+                    reserveController.refresh()
+                }
+                ReserveStayScreen(controller = reserveController)
+            }
+            composable(
+                route = EntrantRoutes.RESERVATION_CONFIRMED,
+                arguments = listOf(navArgument("reservationId") { type = NavType.StringType }),
+            ) { entry ->
+                val reservationId = getArg(entry, "reservationId")
+                val confirmedController = remember(reservationId, scope, repository) {
+                    ReservationConfirmedController(
+                        reservationId = reservationId,
+                        scope = scope,
+                        data = repository,
+                        onViewBookings = {
+                            navController.navigate(EntrantRoutes.BOOKINGS) {
+                                popUpTo(EntrantRoutes.BOOKINGS) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+                LaunchedEffect(confirmedController) {
+                    confirmedController.refresh()
+                }
+                ReservationConfirmedScreen(controller = confirmedController)
             }
         }
     }

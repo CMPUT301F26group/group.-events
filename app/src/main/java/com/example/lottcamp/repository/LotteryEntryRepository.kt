@@ -23,6 +23,10 @@ class LotteryEntryRepository(
         return snapshot.documents.mapNotNull { it.toObject(LotteryEntryDoc::class.java)?.toDomain() }
     }
 
+    /** The entry with [id], or null if it does not exist. */
+    suspend fun getEntryById(id: String): LotteryEntry? =
+        collection.document(id).get().await().toObject(LotteryEntryDoc::class.java)?.toDomain()
+
     suspend fun saveEntry(entry: LotteryEntry): String {
         val doc = entry.toDoc()
         return if (doc.id.isEmpty()) {
