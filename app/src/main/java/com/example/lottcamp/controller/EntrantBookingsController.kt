@@ -66,6 +66,7 @@ class EntrantBookingsController(
     val waitingLists = mutableStateListOf<WaitingListCard>()
     val wonLotteries = mutableStateListOf<WonLotteryCard>()
 
+    /** Whether the first load is still running. */
     var isLoading by mutableStateOf(true)
         private set
 
@@ -86,9 +87,8 @@ class EntrantBookingsController(
     fun refresh() {
         Log.d(TAG, "controller#$instanceId refresh() called, isLoading=$isLoading, mainThread=${Looper.myLooper() == Looper.getMainLooper()}")
         scope.launch {
-            isLoading = true
             error = null
-            Log.d(TAG, "controller#$instanceId coroutine started, set isLoading=$isLoading on thread=${Thread.currentThread().name}")
+            Log.d(TAG, "controller#$instanceId coroutine started, isLoading=$isLoading on thread=${Thread.currentThread().name}")
             try {
                 withTimeout(10_000L.milliseconds) {
                     val campsites = data.getCampsites().associateBy { it.id }

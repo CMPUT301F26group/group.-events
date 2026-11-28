@@ -33,9 +33,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +48,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.example.lottcamp.controller.ProfileController
+import com.example.lottcamp.controller.rememberRetained
 import com.example.lottcamp.repository.CampsiteOwnerRepository
 import com.example.lottcamp.repository.EntrantRepository
 import com.example.lottcamp.repository.ImageRepository
@@ -112,13 +111,13 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val resolvedId = remember(userId) {
         userId
             ?: Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
             ?: ""
     }
-    val controller = remember(resolvedId, scope, entrantRepo, ownerRepo, imageRepo, syncOwner) {
+    // Loaded once and kept for the session, so returning to the profile shows it instantly
+    val controller = rememberRetained("profile/$resolvedId") { scope ->
         ProfileController(
             userId = resolvedId,
             scope = scope,
@@ -126,11 +125,8 @@ fun ProfileScreen(
             ownerRepo = ownerRepo,
             imageRepo = imageRepo ?: ImageRepository(),
             syncOwner = syncOwner,
-            onOpenPolicies = onOpenPolicies,
-        )
+        ).apply { refresh() }
     }
-
-    LaunchedEffect(controller) { controller.refresh() }
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -289,7 +285,7 @@ fun ProfileScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = controller::onPoliciesClick)
+                    .clickable(onClick = onOpenPolicies)
                     .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

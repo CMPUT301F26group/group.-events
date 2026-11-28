@@ -24,7 +24,6 @@ class ProfileController(
     private val ownerRepo: CampsiteOwnerRepository? = null,
     val imageRepo: ImageRepository = ImageRepository(),
     private val syncOwner: Boolean = false,
-    private val onOpenPolicies: () -> Unit = {},
 ) {
     private var existingEntrant: Entrant? = null
     private var existingOwner: CampsiteOwner? = null
@@ -86,7 +85,6 @@ class ProfileController(
     fun onEmailChange(value: String) { email = value; statusMessage = null }
     fun onPhoneNumberChange(value: String) { phoneNumber = value; statusMessage = null }
     fun onNotificationsChange(enabled: Boolean) { notificationsEnabled = enabled; statusMessage = null }
-    fun onPoliciesClick() = onOpenPolicies()
     fun onDeleteClick() { showDeleteDialog = true }
     fun dismissDeleteDialog() { showDeleteDialog = false }
     fun clearError() { error = null }

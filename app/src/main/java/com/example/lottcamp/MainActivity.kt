@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import com.example.lottcamp.controller.RegistrationController
 import com.example.lottcamp.domain.UserRole
@@ -33,6 +34,9 @@ class MainActivity : ComponentActivity() {
                 var availableRoles by remember { mutableStateOf<List<UserRole>>(emptyList()) }
                 var activeRole by rememberSaveable { mutableStateOf<UserRole?>(null) }
 
+                // Saves each role's back stack so it comes back after switching roles
+                val roleScreens = rememberSaveableStateHolder()
+
                 val registrationController = remember(androidId, scope) {
                     RegistrationController(
                         androidId = androidId,
@@ -50,7 +54,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                when (activeRole) {
+                when (val role = activeRole) {
                     null -> {
                         if (!registrationController.isCheckingAccount) {
                             RegistrationScreen(
@@ -74,21 +78,25 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    UserRole.ADMIN -> AdminNavGraph(
-                        roles = availableRoles,
-                        onRoleSelected = { activeRole = it },
-                    )
+                    else -> roleScreens.SaveableStateProvider(role.name) {
+                        when (role) {
+                            UserRole.ADMIN -> AdminNavGraph(
+                                roles = availableRoles,
+                                onRoleSelected = { activeRole = it },
+                            )
 
-                    UserRole.ENTRANT -> EntrantNavGraph(
-                        roles = availableRoles,
-                        onRoleSelected = { activeRole = it },
-                    )
+                            UserRole.ENTRANT -> EntrantNavGraph(
+                                roles = availableRoles,
+                                onRoleSelected = { activeRole = it },
+                            )
 
-                    UserRole.OWNER -> OwnerNavGraph(
-                        ownerId = androidId,
-                        availableRoles = availableRoles,
-                        onRoleChange = { activeRole = it },
-                    )
+                            UserRole.OWNER -> OwnerNavGraph(
+                                ownerId = androidId,
+                                availableRoles = availableRoles,
+                                onRoleChange = { activeRole = it },
+                            )
+                        }
+                    }
                 }
             }
         }

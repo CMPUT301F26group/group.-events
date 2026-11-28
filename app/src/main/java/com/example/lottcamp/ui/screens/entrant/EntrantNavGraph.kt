@@ -34,6 +34,8 @@ import com.example.lottcamp.controller.EntrantRoutes
 import com.example.lottcamp.controller.EntrantSearchController
 import com.example.lottcamp.controller.ReservationConfirmedController
 import com.example.lottcamp.controller.ReserveStayController
+import com.example.lottcamp.controller.rememberNavRelay
+import com.example.lottcamp.controller.rememberRetained
 import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.repository.EntrantRepository
 import com.example.lottcamp.ui.components.AppNavBar
@@ -46,7 +48,8 @@ import com.example.lottcamp.ui.screens.profileRoutes
  * navigation bar.
  *
  * Resolves the entrant identifier once at the top level, instantiates controllers and navigation
- * helpers, and surfaces errors via an [AlertDialog].
+ * helpers, and surfaces errors via an [AlertDialog]. Search and bookings data is kept across tab
+ * and role changes.
  *
  * @param modifier Modifier applied to the outer scaffold.
  * @param data Repository providing entrant reservations, campsites, and lottery entries.
@@ -74,25 +77,18 @@ fun EntrantNavGraph(
     val repository = remember { data }
     val scope = rememberCoroutineScope()
     val navController = rememberNavController()
-    val back: () -> Unit = { navController.popBackStack() }
-    val go: (String) -> Unit = { navController.navigate(it) }
+    // Retained controllers outlive this NavController, so they navigate through a relay
+    val nav = rememberNavRelay("entrant/nav", navController)
+    val back: () -> Unit = nav::back
+    val go: (String) -> Unit = nav::navigate
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
-    val searchController = remember(scope, repository) {
-        EntrantSearchController(
-            scope = scope,
-            navigate = go,
-            back = back,
-        )
+    val searchController = rememberRetained("entrant/search") {
+        EntrantSearchController(scope = it, navigate = go, back = back)
     }
 
-    val bookingsController = remember(entrantId, scope, repository) {
-        EntrantBookingsController(
-            entrantId = entrantId,
-            scope = scope,
-            data = repository,
-            navigate = go,
-        )
+    val bookingsController = rememberRetained("entrant/bookings/$entrantId") {
+        EntrantBookingsController(entrantId = entrantId, scope = it, data = repository, navigate = go)
     }
 
     // Reload the campsites whenever the search screen is shown again so ratings left on the

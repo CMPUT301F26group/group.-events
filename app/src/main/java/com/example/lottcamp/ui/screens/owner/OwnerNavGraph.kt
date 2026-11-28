@@ -37,6 +37,7 @@ import com.example.lottcamp.controller.OwnerNotificationsController
 import com.example.lottcamp.controller.OwnerReservationsController
 import com.example.lottcamp.controller.OwnerRoutes
 import com.example.lottcamp.controller.WaitingListController
+import com.example.lottcamp.controller.rememberRetained
 import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.repository.CampsiteOwnerRepository
 import com.example.lottcamp.repository.CampsiteRepository
@@ -53,7 +54,8 @@ import com.example.lottcamp.ui.components.MainTab
 
 /**
  * Navigation between all owner screens, starting at the owner home screen.
- * Loads the owner's data when first shown, and shows a dialog if loading or saving fails.
+ * Loads the owner's data once and keeps it across role switches, and shows a dialog if loading or
+ * saving fails.
  *
  * @param ownerId Android ID of the owner.
  * @param availableRoles Roles the user may switch to, shown in the role pill.
@@ -86,7 +88,9 @@ fun OwnerNavGraph(
             modifier = Modifier.fillMaxSize(),
         )
     }
-    val controller = remember { OwnerController(ownerId, data, lotteryRepo, reservationRepo, scope) }
+    val controller = rememberRetained("owner/$ownerId") {
+        OwnerController(ownerId, data, lotteryRepo, reservationRepo, it).apply { refresh() }
+    }
     val navController = rememberNavController()
     val go: (String) -> Unit = { navController.navigate(it) }
     val back: () -> Unit = { navController.popBackStack() }
@@ -98,9 +102,6 @@ fun OwnerNavGraph(
         OwnerRoutes.NOTIFICATIONS, OwnerRoutes.CHAT -> MainTab.Messages
         else -> MainTab.Explore
     }
-
-    // Load everything once, when the owner screens first open
-    LaunchedEffect(Unit) { controller.refresh() }
 
     controller.error?.let { message ->
         AlertDialog(
