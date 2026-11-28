@@ -373,6 +373,8 @@ private fun CampsiteForm(
         onLocationChange = screen::onLocationChange,
         description = screen.description,
         onDescriptionChange = screen::onDescriptionChange,
+        rules = screen.rules,
+        onRulesChange = screen::onRulesChange,
         maxOccupancy = screen.maxOccupancy,
         onMaxOccupancyChange = screen::onMaxOccupancyChange,
         occupancyError = screen.occupancyError,
