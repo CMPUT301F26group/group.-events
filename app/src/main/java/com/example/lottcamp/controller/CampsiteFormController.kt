@@ -146,8 +146,9 @@ class CampsiteFormController(
         val uri = pickedUri
         val oldImageId = existing?.imageId
 
+        // Set before launching so a second tap can't start another save
+        busy = true
         scope.launch {
-            busy = true
             try {
                 val newImageId = uri?.let { withTimeout(30_000) { images.saveFromUri(appContext, it) } }
                 owner.saveCampsite(

@@ -87,7 +87,7 @@ fun MyCampsiteScreen(
                         leading = { AppCampsiteThumbnail(imageId = campsite.imageId, image = image) },
                         onClick = { onCampsiteClick(campsite) },
                     )
-                    AppDivider(spacing = 0.dp)
+                    AppDivider(spacing = 8.dp)
                 }
             }
         }

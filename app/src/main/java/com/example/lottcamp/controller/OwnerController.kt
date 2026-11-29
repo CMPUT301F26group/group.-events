@@ -55,8 +55,8 @@ class OwnerController(
 
     fun saveCampsite(campsite: Campsite, onSaved: () -> Unit) {
         if (saving) return
+        saving = true
         runInBackground("Couldn't save the campsite") {
-            saving = true
             try {
                 withTimeout(10_000) { data.saveCampsite(campsite) }
                 load()
