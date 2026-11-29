@@ -1,7 +1,11 @@
 package com.example.lottcamp.ui.screens.entrant
 
 import com.example.lottcamp.ui.components.AppButtonVariant
+import android.Manifest
+import android.content.pm.PackageManager
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
@@ -70,6 +74,19 @@ fun EntrantQrScannerScreen(
         BarcodeScanning.getClient(options)
     }
     var hasEmittedResult by remember { mutableStateOf(false) }
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> hasCameraPermission = granted }
+
+    LaunchedEffect(Unit) {
+        if (!hasCameraPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
+    }
 
     LaunchedEffect(showNotFoundDialog) {
         if (!showNotFoundDialog) {
@@ -77,7 +94,8 @@ fun EntrantQrScannerScreen(
         }
     }
 
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, hasCameraPermission) {
+        if (!hasCameraPermission) return@DisposableEffect onDispose {}
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         var cameraProvider: ProcessCameraProvider? = null
 
@@ -167,7 +185,11 @@ fun EntrantQrScannerScreen(
             )
 
             Text(
-                text = "Point your camera at a campsite QR code",
+                text = if (hasCameraPermission) {
+                    "Point your camera at a campsite QR code"
+                } else {
+                    "Camera permission is required to scan QR codes"
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
