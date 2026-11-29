@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.example.lottcamp.controller.EntrantSearchController
 import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.repository.ImageRepository
+import com.example.lottcamp.ui.components.AppCampsiteThumbnail
 import com.example.lottcamp.ui.components.AppFilterTag
 import com.example.lottcamp.ui.components.AppHeader
 import com.example.lottcamp.ui.components.AppIconButton
@@ -217,15 +218,15 @@ fun EntrantCampsiteSearchScreen(
                     AppListingCard(
                         title = campsite.name,
                         location = campsite.locationName,
-                        rating = campsite.averageRating.toFloat(),
+                        rating = campsite.averageRating.toFloat().takeIf { campsite.ratingCount > 0 },
                         price = "\$${campsite.pricePerNight}",
                         priceUnit = "/ Night",
                         onClick = { controller.onCampsiteClick(campsite.id) },
                         image = {
-                            AppStoredImage(
-                                campsite.imageId,
-                                imageRepo,
-                                contentDescription = null
+                            AppCampsiteThumbnail(
+                                imageId = campsite.imageId,
+                                image = { AppStoredImage(it, imageRepo, contentDescription = null) },
+                                modifier = Modifier.fillMaxSize(),
                             )
                         },
                         modifier = Modifier.testTag(EntrantSearchTestTags.campsiteCard(campsite.id)),

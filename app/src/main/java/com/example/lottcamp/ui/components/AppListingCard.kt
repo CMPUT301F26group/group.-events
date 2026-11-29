@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.sp
  *
  * @param title Listing name.
  * @param location Secondary text below the title.
- * @param rating Average rating, shown as a number and a star row.
+ * @param rating Average rating, shown as a number and a star row. Null shows "No reviews".
  * @param price Primary price text.
  * @param modifier Applied to the card, which fills the available width.
  * @param priceUnit Optional suffix appended to [price], such as `"/night"`,
@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.sp
 fun AppListingCard(
     title: String,
     location: String,
-    rating: Float,
+    rating: Float?,
     price: String,
     modifier: Modifier = Modifier,
     priceUnit: String = "",
@@ -110,16 +110,18 @@ fun AppListingCard(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "%.1f".format(rating),
+                        text = rating?.let { "%.1f".format(it) } ?: "No reviews",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.width(6.dp))
-                    AppRatingBar(
-                        rating = rating,
-                        readOnly = true,
-                        starSize = 20.dp,
-                    )
+                    if (rating != null) {
+                        Spacer(Modifier.width(6.dp))
+                        AppRatingBar(
+                            rating = rating,
+                            readOnly = true,
+                            starSize = 20.dp,
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(12.dp))
