@@ -1,11 +1,20 @@
 package com.example.lottcamp
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -23,10 +32,12 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
+import androidx.core.content.edit
 import androidx.lifecycle.ViewModelProvider
 import com.example.lottcamp.controller.RegistrationController
 import com.example.lottcamp.controller.RetainedControllers
 import com.example.lottcamp.domain.UserRole
+import com.example.lottcamp.repository.NotificationRepository
 import com.example.lottcamp.ui.screens.RegistrationScreen
 import com.example.lottcamp.ui.screens.admin.AdminNavGraph
 import com.example.lottcamp.ui.screens.entrant.EntrantNavGraph
@@ -35,13 +46,17 @@ import com.example.lottcamp.ui.theme.AccessibilityController
 import com.example.lottcamp.ui.theme.LottCampTheme
 import com.example.lottcamp.ui.theme.loadAccessibilitySettings
 import com.example.lottcamp.ui.theme.saveAccessibilitySettings
+import com.google.firebase.firestore.ListenerRegistration
 
 class MainActivity : ComponentActivity() {
+    private var notificationListener: ListenerRegistration? = null
+
     @OptIn(ExperimentalMaterial3Api::class)
     @SuppressLint("HardwareIds")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        showNotifications(Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID))
         setContent {
             val accessibilityController = remember {
                 AccessibilityController(
@@ -165,5 +180,41 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        notificationListener?.remove()
+        super.onDestroy()
+    }
+
+    /** Asks for notification permission, then posts every notification sent to [androidId] that wasn't shown yet. */
+    private fun showNotifications(androidId: String) {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            registerForActivityResult(ActivityResultContracts.RequestPermission()) {}.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Notifications", NotificationManager.IMPORTANCE_HIGH))
+        val prefs = getSharedPreferences(CHANNEL_ID, MODE_PRIVATE)
+        val openApp = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        notificationListener = NotificationRepository().listen(androidId, prefs.getLong(KEY_LAST_SHOWN, System.currentTimeMillis())) { doc ->
+            val sentAt = doc.sentAt?.toDate()?.time ?: 0
+            if (sentAt > prefs.getLong(KEY_LAST_SHOWN, 0)) prefs.edit { putLong(KEY_LAST_SHOWN, sentAt) }
+            manager.notify(
+                doc.id.hashCode(),
+                Notification.Builder(this, CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_launcher_foreground)
+                    .setContentTitle(doc.title)
+                    .setContentText(doc.message)
+                    .setStyle(Notification.BigTextStyle().bigText(doc.message))
+                    .setContentIntent(openApp)
+                    .setAutoCancel(true)
+                    .build(),
+            )
+        }
+    }
+
+    private companion object {
+        const val CHANNEL_ID = "notifications"
+        const val KEY_LAST_SHOWN = "lastShown"
     }
 }
