@@ -51,7 +51,8 @@ class RegistrationController(
     var profilePictureUrl by mutableStateOf<String?>(null)
         private set
 
-    var selectedRole by mutableStateOf(UserRole.ADMIN)
+    /** Roles ticked on the form. A user can hold any mix of them. */
+    var selectedRoles by mutableStateOf(setOf(UserRole.ADMIN))
         private set
 
     var nameError by mutableStateOf<String?>(null)
@@ -92,8 +93,8 @@ class RegistrationController(
         profilePictureUrl = uriString
     }
 
-    fun onRoleSelect(role: UserRole) {
-        selectedRole = role
+    fun onRoleToggle(role: UserRole) {
+        selectedRoles = if (role in selectedRoles) selectedRoles - role else selectedRoles + role
         submitError = null
     }
 
@@ -105,20 +106,12 @@ class RegistrationController(
             isCheckingAccount = true
             submitError = null
             try {
-                if (adminRepo.isAdmin(androidId)) {
-                    onAccountCreated(UserRole.ADMIN, buildAvailableRoles(UserRole.ADMIN))
-                    return@launch
-                }
-
-                if (ownerRepo.getOwnerById(androidId) != null) {
-                    onAccountCreated(UserRole.OWNER, buildAvailableRoles(UserRole.OWNER))
-                    return@launch
-                }
-
-                if (entrantRepo.getEntrantByAndroidId(androidId) != null) {
-                    onAccountCreated(UserRole.ENTRANT, buildAvailableRoles(UserRole.ENTRANT))
-                    return@launch
-                }
+                val roles = listOfNotNull(
+                    UserRole.ADMIN.takeIf { adminRepo.isAdmin(androidId) },
+                    UserRole.ENTRANT.takeIf { entrantRepo.getEntrantByAndroidId(androidId) != null },
+                    UserRole.OWNER.takeIf { ownerRepo.getOwnerById(androidId) != null },
+                )
+                if (roles.isNotEmpty()) onAccountCreated(roles.first(), roles)
             } catch (e: Exception) {
                 submitError = "Could not check existing account: ${e.message ?: "Unknown error"}"
             } finally {
@@ -127,66 +120,61 @@ class RegistrationController(
         }
     }
 
-    /** Validates and saves the new user to Firestore under the selected [UserRole]. */
+    /** Validates and saves the new user to Firestore under each of the [selectedRoles]. */
     fun createAccount() {
         val trimmedName = name.trim()
         if (trimmedName.isEmpty()) {
             nameError = "Name is required."
             return
         }
+        if (selectedRoles.isEmpty()) {
+            submitError = "Pick at least one role."
+            return
+        }
 
         val trimmedPhone = phoneNumber.trim()
         val trimmedEmail = email.trim()
         val notificationsEnabled = !optOutOfNotifications
-        val roleToSave = selectedRole
+        val roles = UserRole.entries.filter { it in selectedRoles }
 
         scope.launch {
             isSubmitting = true
             submitError = null
             try {
-                when (roleToSave) {
-                    // Admins are entrants whose ID is also in admins, so their details are kept too
-                    UserRole.ENTRANT, UserRole.ADMIN -> {
-                        if (roleToSave == UserRole.ADMIN) adminRepo.saveAdmin(Admin(id = androidId))
-                        entrantRepo.saveEntrant(
-                            Entrant(
-                                androidId = androidId,
-                                name = trimmedName,
-                                phoneNumber = trimmedPhone,
-                                email = trimmedEmail,
-                                profilePictureId = profilePictureUrl,
-                                notificationsEnabled = notificationsEnabled,
-                            )
-                        )
-                    }
-
-                    UserRole.OWNER -> {
-                        ownerRepo.saveOwner(
-                            CampsiteOwner(
-                                id = androidId,
-                                name = trimmedName,
-                                email = trimmedEmail,
-                                phoneNumber = trimmedPhone,
-                            )
-                        )
-                    }
+                if (UserRole.ADMIN in roles) {
+                    adminRepo.saveAdmin(Admin(androidId, trimmedName, trimmedEmail, trimmedPhone))
                 }
 
-                val roles = buildAvailableRoles(roleToSave)
-                onAccountCreated(roleToSave, roles)
+                if (UserRole.ENTRANT in roles) {
+                    entrantRepo.saveEntrant(
+                        Entrant(
+                            androidId = androidId,
+                            name = trimmedName,
+                            phoneNumber = trimmedPhone,
+                            email = trimmedEmail,
+                            profilePictureId = profilePictureUrl,
+                            notificationsEnabled = notificationsEnabled,
+                        )
+                    )
+                }
+
+                if (UserRole.OWNER in roles) {
+                    ownerRepo.saveOwner(
+                        CampsiteOwner(
+                            id = androidId,
+                            name = trimmedName,
+                            email = trimmedEmail,
+                            phoneNumber = trimmedPhone,
+                        )
+                    )
+                }
+
+                onAccountCreated(roles.first(), roles)
             } catch (e: Exception) {
                 submitError = "Could not create account: ${e.message ?: "Unknown error"}"
             } finally {
                 isSubmitting = false
             }
-        }
-    }
-
-    private fun buildAvailableRoles(active: UserRole): List<UserRole> {
-        return if (active == UserRole.ADMIN) {
-            UserRole.entries
-        } else {
-            listOf(UserRole.ENTRANT, UserRole.OWNER)
         }
     }
 }

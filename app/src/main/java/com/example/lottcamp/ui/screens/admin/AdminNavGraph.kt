@@ -40,14 +40,14 @@ import com.example.lottcamp.ui.screens.profileRoutes
  * @param data Where the admin data comes from.
  * @param roles Roles the admin can switch to from the home screen header.
  * @param onRoleSelected Called with the role picked in the header.
- * @param onProfileDeleted Called after the user deletes their profile.
+ * @param onRolesChanged Called with the roles saved on the profile, empty once it is deleted.
  */
 @Composable
 fun AdminNavGraph(
     modifier: Modifier = Modifier,
     data: AdminRepository = AdminRepository(),
     roles: List<UserRole> = emptyList(),
-    onProfileDeleted: () -> Unit = {},
+    onRolesChanged: (List<UserRole>) -> Unit = {},
     onRoleSelected: (UserRole) -> Unit = {},
 ) {
     val controller = rememberRetained("admin") { AdminController(data, it).apply { refresh() } }
@@ -138,7 +138,7 @@ fun AdminNavGraph(
             composable(AdminRoutes.IMAGE) {
                 AdminImageDetailScreen(controller, getId(it), back) { userId -> go(AdminRoutes.user(userId)) }
             }
-            profileRoutes(navController, imageRepo = controller.imageRepo, onProfileDeleted = onProfileDeleted)
+            profileRoutes(navController, imageRepo = controller.imageRepo, onRolesChanged = onRolesChanged)
         }
     }
 }

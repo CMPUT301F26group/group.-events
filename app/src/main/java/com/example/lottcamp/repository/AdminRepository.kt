@@ -1,5 +1,6 @@
 package com.example.lottcamp.repository
 
+import com.example.lottcamp.data.AdminDoc
 import com.example.lottcamp.data.CampsiteOwnerDoc
 import com.example.lottcamp.data.EntrantDoc
 import com.example.lottcamp.data.MessageDoc
@@ -57,6 +58,15 @@ open class AdminRepository(
     open suspend fun saveAdmin(admin: Admin) {
         val doc = admin.toDoc()
         admins.document(doc.id).set(doc).await()
+    }
+
+    /** The admin with [id], or null if they are not an admin. */
+    open suspend fun getAdmin(id: String): Admin? =
+        admins.document(id).get().await().toObject(AdminDoc::class.java)?.toDomain()
+
+    /** Takes away admin rights from the user with [id]. */
+    open suspend fun deleteAdmin(id: String) {
+        admins.document(id).delete().await()
     }
 
     /** Every owner and entrant. Entrants whose ID is in `admins` are admins. */

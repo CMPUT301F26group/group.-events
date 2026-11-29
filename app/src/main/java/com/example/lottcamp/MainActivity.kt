@@ -86,11 +86,15 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                // Forgets the deleted user's screens and data, then shows account creation again
-                val onProfileDeleted = {
-                    ViewModelProvider(this@MainActivity)[RetainedControllers::class.java].clear()
-                    UserRole.entries.forEach { roleScreens.removeState(it.name) }
-                    activeRole = null
+                // Keeps the role switcher in step with the profile. With no roles left the profile was
+                // deleted, so the user's screens and data are forgotten and account creation shows again
+                val onRolesChanged = { roles: List<UserRole> ->
+                    availableRoles = roles
+                    if (roles.isEmpty()) {
+                        ViewModelProvider(this@MainActivity)[RetainedControllers::class.java].clear()
+                        UserRole.entries.forEach { roleScreens.removeState(it.name) }
+                    }
+                    if (activeRole !in roles) activeRole = roles.firstOrNull()
                 }
 
                 LaunchedEffect(registrationController) {
@@ -113,8 +117,8 @@ class MainActivity : ComponentActivity() {
                                 onOptOutOfNotificationsChange = registrationController::onOptOutOfNotificationsChange,
                                 profilePictureUrl = registrationController.profilePictureUrl,
                                 onProfilePhotoSelected = registrationController::onProfilePhotoSelected,
-                                selectedRole = registrationController.selectedRole,
-                                onRoleSelect = registrationController::onRoleSelect,
+                                selectedRoles = registrationController.selectedRoles,
+                                onRoleToggle = registrationController::onRoleToggle,
                                 onCreateAccountClick = registrationController::createAccount,
                                 nameError = registrationController.nameError,
                                 submitError = registrationController.submitError,
@@ -138,20 +142,20 @@ class MainActivity : ComponentActivity() {
                                         UserRole.ADMIN -> AdminNavGraph(
                                             roles = availableRoles,
                                             onRoleSelected = { activeRole = it },
-                                            onProfileDeleted = onProfileDeleted,
+                                            onRolesChanged = onRolesChanged,
                                         )
 
                                         UserRole.ENTRANT -> EntrantNavGraph(
                                             roles = availableRoles,
                                             onRoleSelected = { activeRole = it },
-                                            onProfileDeleted = onProfileDeleted,
+                                            onRolesChanged = onRolesChanged,
                                         )
 
                                         UserRole.OWNER -> OwnerNavGraph(
                                             ownerId = androidId,
                                             availableRoles = availableRoles,
                                             onRoleChange = { activeRole = it },
-                                            onProfileDeleted = onProfileDeleted,
+                                            onRolesChanged = onRolesChanged,
                                         )
                                     }
                                 }

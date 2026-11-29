@@ -64,7 +64,7 @@ import com.example.lottcamp.ui.screens.profileRoutes
  * @param availableRoles Roles the user may switch to, shown in the role pill.
  * @param onRoleChange Called when the user picks a different role.
  * @param data Where the campsites come from. Tests can pass a fake.
- * @param onProfileDeleted Called after the user deletes their profile.
+ * @param onRolesChanged Called with the roles saved on the profile, empty once it is deleted.
  */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -73,7 +73,7 @@ fun OwnerNavGraph(
     availableRoles: List<UserRole>,
     onRoleChange: (UserRole) -> Unit,
     data: CampsiteRepository = CampsiteRepository(),
-    onProfileDeleted: () -> Unit = {},
+    onRolesChanged: (List<UserRole>) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val lotteryRepo = remember { LotteryRepository() }
@@ -337,7 +337,7 @@ fun OwnerNavGraph(
             profileRoutes(
                 navController,
                 userId = ownerId,
-                onProfileDeleted = onProfileDeleted,
+                onRolesChanged = onRolesChanged,
                 modifier = Modifier.padding(innerPadding),
             )
         }

@@ -42,7 +42,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.ui.components.AppAvatar
-import com.example.lottcamp.ui.components.AppChipRow
+import com.example.lottcamp.ui.components.AppCheckbox
 import com.example.lottcamp.ui.components.AppTextField
 
 object RegistrationTestTags {
@@ -71,8 +71,8 @@ fun RegistrationScreen(
     onOptOutOfNotificationsChange: (Boolean) -> Unit,
     profilePictureUrl: String?,
     onProfilePhotoSelected: (String?) -> Unit,
-    selectedRole: UserRole,
-    onRoleSelect: (UserRole) -> Unit,
+    selectedRoles: Set<UserRole>,
+    onRoleToggle: (UserRole) -> Unit,
     onCreateAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
     nameError: String? = null,
@@ -86,9 +86,6 @@ fun RegistrationScreen(
             onProfilePhotoSelected(uri.toString())
         }
     }
-
-    val roles = UserRole.entries
-    val selectedIndex = roles.indexOf(selectedRole).coerceAtLeast(0)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -205,11 +202,7 @@ fun RegistrationScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                AppChipRow(
-                    labels = roles.map { it.label },
-                    selected = selectedIndex,
-                    onSelect = { index -> onRoleSelect(roles[index]) },
-                )
+                RoleCheckboxes(selectedRoles, onRoleToggle)
             }
 
             Row(
@@ -267,5 +260,13 @@ fun RegistrationScreen(
                 Text(if (isSubmitting) "Creating Account..." else "Create Account")
             }
         }
+    }
+}
+
+/** One checkbox per role, so a user can hold any mix of roles. Shared by registration and the profile. */
+@Composable
+fun RoleCheckboxes(selected: Set<UserRole>, onToggle: (UserRole) -> Unit) {
+    UserRole.entries.forEach { role ->
+        AppCheckbox(checked = role in selected, onCheckedChange = { onToggle(role) }, label = role.label)
     }
 }

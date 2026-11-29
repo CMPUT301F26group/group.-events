@@ -176,5 +176,5 @@ fun CampsiteOwner.toDoc(): CampsiteOwnerDoc = CampsiteOwnerDoc(
 )
 
 // --- Admin Mapper ---
-fun AdminDoc.toDomain(): Admin = Admin(id = id)
-fun Admin.toDoc(): AdminDoc = AdminDoc(id = id)
+fun AdminDoc.toDomain(): Admin = Admin(id = id, name = name, email = email, phoneNumber = phoneNumber)
+fun Admin.toDoc(): AdminDoc = AdminDoc(id = id, name = name, email = email, phoneNumber = phoneNumber)
