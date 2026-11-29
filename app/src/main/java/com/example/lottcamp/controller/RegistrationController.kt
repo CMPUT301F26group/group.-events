@@ -145,7 +145,9 @@ class RegistrationController(
             submitError = null
             try {
                 when (roleToSave) {
-                    UserRole.ENTRANT -> {
+                    // Admins are entrants whose ID is also in admins, so their details are kept too
+                    UserRole.ENTRANT, UserRole.ADMIN -> {
+                        if (roleToSave == UserRole.ADMIN) adminRepo.saveAdmin(Admin(id = androidId))
                         entrantRepo.saveEntrant(
                             Entrant(
                                 androidId = androidId,
@@ -167,10 +169,6 @@ class RegistrationController(
                                 phoneNumber = trimmedPhone,
                             )
                         )
-                    }
-
-                    UserRole.ADMIN -> {
-                        adminRepo.saveAdmin(Admin(id = androidId))
                     }
                 }
 

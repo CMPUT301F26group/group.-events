@@ -47,8 +47,8 @@ fun AdminNavGraph(
     modifier: Modifier = Modifier,
     data: AdminRepository = AdminRepository(),
     roles: List<UserRole> = emptyList(),
-    onRoleSelected: (UserRole) -> Unit = {},
     onProfileDeleted: () -> Unit = {},
+    onRoleSelected: (UserRole) -> Unit = {},
 ) {
     val controller = rememberRetained("admin") { AdminController(data, it).apply { refresh() } }
     val navController = rememberNavController()

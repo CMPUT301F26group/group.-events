@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity() {
                                             ownerId = androidId,
                                             availableRoles = availableRoles,
                                             onRoleChange = { activeRole = it },
+                                            onProfileDeleted = onProfileDeleted,
                                         )
                                     }
                                 }

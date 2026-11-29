@@ -66,7 +66,7 @@ import com.example.lottcamp.ui.screens.profileRoutes
 fun EntrantNavGraph(
     modifier: Modifier = Modifier,
     data: EntrantRepository = EntrantRepository(),
-    testEntrantId: String? = "entrant1",
+    testEntrantId: String? = null,
     roles: List<UserRole> = emptyList(),
     onRoleSelected: (UserRole) -> Unit = {},
     onProfileDeleted: () -> Unit = {},

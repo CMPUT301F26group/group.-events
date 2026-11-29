@@ -141,7 +141,7 @@ fun ProfileScreen(
             userId = resolvedId,
             scope = scope,
             entrantRepo = entrantRepo ?: EntrantRepository(),
-            ownerRepo = ownerRepo,
+            ownerRepo = ownerRepo ?: CampsiteOwnerRepository(),
             imageRepo = imageRepo ?: ImageRepository(),
             syncOwner = syncOwner,
         ).apply { refresh() }
