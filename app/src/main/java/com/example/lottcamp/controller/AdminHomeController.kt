@@ -22,13 +22,10 @@ class AdminHomeController(
     val campsiteCount get() = admin.campsites.size
 
     /** The first few campsites, shown under "Latest listings". */
-    val latestCampsites: List<Campsite> get() = admin.campsites.take(2)
+    val latestCampsites: List<Campsite> get() = admin.campsites.take(3)
 
     /** Image IDs from all campsites that have a photo. */
     val campsiteImageIds: List<String> get() = admin.campsites.mapNotNull { it.imageId }
-
-    // TODO: hook up once the global search is designed.
-    fun onSearch(query: String) {}
 
     fun onBrowseCampsitesClick() = navigate(AdminRoutes.CAMPSITES)
     fun onUsersClick() = navigate(AdminRoutes.USERS)

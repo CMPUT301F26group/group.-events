@@ -3,7 +3,9 @@ package com.example.lottcamp.repository
 import com.example.lottcamp.data.NotificationDoc
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.tasks.await
 
@@ -26,6 +28,16 @@ class NotificationRepository(
         val snapshot = collection.whereEqualTo("senderId", ownerId).get().await()
         return snapshot.documents.mapNotNull { it.toObject(NotificationDoc::class.java) }
     }
+
+    /** Calls [onNew] for each notification sent to [recipientId] after [since] (epoch millis), now and as they arrive. */
+    fun listen(recipientId: String, since: Long, onNew: (NotificationDoc) -> Unit): ListenerRegistration =
+        collection.whereEqualTo("recipientId", recipientId).addSnapshotListener { snapshot, _ ->
+            snapshot?.documentChanges.orEmpty()
+                .filter { it.type == DocumentChange.Type.ADDED }
+                .map { it.document.toObject(NotificationDoc::class.java) }
+                .filter { (it.sentAt?.toDate()?.time ?: 0) > since }
+                .forEach(onNew)
+        }
 }
 
 /** System notification telling [recipientId] whether they won the lottery for [campsiteNames]. */

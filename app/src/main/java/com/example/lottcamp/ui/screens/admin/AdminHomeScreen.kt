@@ -25,10 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -52,13 +49,12 @@ import com.example.lottcamp.ui.components.AppDivider
 import com.example.lottcamp.ui.components.AppHeader
 import com.example.lottcamp.ui.components.AppImagePlaceholder
 import com.example.lottcamp.ui.components.AppListRow
-import com.example.lottcamp.ui.components.AppSearchBar
 import com.example.lottcamp.ui.components.AppSectionTitle
 import com.example.lottcamp.ui.components.AppStoredImage
 import com.example.lottcamp.ui.theme.LottCampTheme
 
 /**
- * Admin landing screen: role switcher, search, counts, latest listings and log shortcuts.
+ * Admin landing screen: role switcher, counts, latest listings and log shortcuts.
  *
  * @param modifier Applied to the scrolling column.
  * @param controller Supplies the data and handles every tap.
@@ -72,7 +68,6 @@ fun AdminHomeScreen(
     roles: List<UserRole> = emptyList(),
     onRoleSelected: (UserRole) -> Unit = {},
 ) {
-    var query by remember { mutableStateOf("") }
     val campsiteImageIds = controller.campsiteImageIds
     val tileImageId = remember(campsiteImageIds) { campsiteImageIds.randomOrNull() }
 
@@ -85,15 +80,6 @@ fun AdminHomeScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         AppHeader(UserRole.ADMIN, roles, onRoleSelected)
-
-        AppSearchBar(
-            query = query,
-            onQueryChange = {
-                query = it
-                controller.onSearch(it)
-            },
-            placeholder = "Search users, campsites, images...",
-        )
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CampsitesTile(
