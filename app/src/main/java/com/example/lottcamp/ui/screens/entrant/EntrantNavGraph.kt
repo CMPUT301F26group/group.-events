@@ -59,15 +59,17 @@ import com.example.lottcamp.ui.screens.profileRoutes
  *   [Settings.Secure.ANDROID_ID] is used.
  * @param roles Roles the user can switch to from the search screen header. Empty hides the switcher.
  * @param onRoleSelected Called with the role picked in the header.
+ * @param onRolesChanged Called with the roles saved on the profile, empty once it is deleted.
  */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun EntrantNavGraph(
     modifier: Modifier = Modifier,
     data: EntrantRepository = EntrantRepository(),
-    testEntrantId: String? = "entrant1",
+    testEntrantId: String? = null,
     roles: List<UserRole> = emptyList(),
     onRoleSelected: (UserRole) -> Unit = {},
+    onRolesChanged: (List<UserRole>) -> Unit = {},
 ) {
     val context = LocalContext.current
     val entrantId = remember(testEntrantId) {
@@ -212,7 +214,7 @@ fun EntrantNavGraph(
                     onLoadOlder = chat::loadOlder,
                 )
             }
-            profileRoutes(navController, userId = entrantId, entrantRepo = repository)
+            profileRoutes(navController, userId = entrantId, entrantRepo = repository, onRolesChanged = onRolesChanged)
             composable(
                 route = EntrantRoutes.CAMPSITE_DETAILS,
                 arguments = listOf(navArgument("campsiteId") { type = NavType.StringType }),

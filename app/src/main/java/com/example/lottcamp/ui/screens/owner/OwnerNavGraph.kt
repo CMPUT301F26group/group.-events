@@ -52,6 +52,8 @@ import com.example.lottcamp.repository.ReservationRepository
 import com.example.lottcamp.ui.components.AppBottomNavOwner
 import com.example.lottcamp.ui.components.AppStoredImage
 import com.example.lottcamp.ui.components.MainTab
+import com.example.lottcamp.ui.screens.ProfileRoutes
+import com.example.lottcamp.ui.screens.profileRoutes
 
 /**
  * Navigation between all owner screens, starting at the owner home screen.
@@ -62,6 +64,7 @@ import com.example.lottcamp.ui.components.MainTab
  * @param availableRoles Roles the user may switch to, shown in the role pill.
  * @param onRoleChange Called when the user picks a different role.
  * @param data Where the campsites come from. Tests can pass a fake.
+ * @param onRolesChanged Called with the roles saved on the profile, empty once it is deleted.
  */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -70,6 +73,7 @@ fun OwnerNavGraph(
     availableRoles: List<UserRole>,
     onRoleChange: (UserRole) -> Unit,
     data: CampsiteRepository = CampsiteRepository(),
+    onRolesChanged: (List<UserRole>) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val lotteryRepo = remember { LotteryRepository() }
@@ -101,6 +105,7 @@ fun OwnerNavGraph(
     val tab = when (route) {
         OwnerRoutes.RESERVATIONS -> MainTab.Bookings
         OwnerRoutes.NOTIFICATIONS, OwnerRoutes.CHAT -> MainTab.Messages
+        ProfileRoutes.PROFILE, ProfileRoutes.POLICIES -> MainTab.Profile
         else -> MainTab.Explore
     }
 
@@ -134,7 +139,10 @@ fun OwnerNavGraph(
                                 }
                             }
                         }
-                        MainTab.Profile -> {} // no owner profile screen in the design
+                        MainTab.Profile -> navController.navigate(ProfileRoutes.PROFILE) {
+                            popUpTo(OwnerRoutes.MY_CAMPSITES)
+                            launchSingleTop = true
+                        }
                     }
                 },
             )
@@ -326,6 +334,12 @@ fun OwnerNavGraph(
                     onLoadOlder = screen::loadOlder,
                 )
             }
+            profileRoutes(
+                navController,
+                userId = ownerId,
+                onRolesChanged = onRolesChanged,
+                modifier = Modifier.padding(innerPadding),
+            )
         }
     }
 }

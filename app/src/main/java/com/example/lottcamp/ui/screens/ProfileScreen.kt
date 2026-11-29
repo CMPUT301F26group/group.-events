@@ -38,6 +38,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.example.lottcamp.controller.ProfileController
 import com.example.lottcamp.controller.rememberRetained
+import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.repository.CampsiteOwnerRepository
 import com.example.lottcamp.repository.EntrantRepository
 import com.example.lottcamp.repository.ImageRepository
@@ -91,7 +93,7 @@ fun NavGraphBuilder.profileRoutes(
     entrantRepo: EntrantRepository? = null,
     ownerRepo: CampsiteOwnerRepository? = null,
     imageRepo: ImageRepository? = null,
-    syncOwner: Boolean = false,
+    onRolesChanged: (List<UserRole>) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     composable(ProfileRoutes.PROFILE) {
@@ -100,8 +102,8 @@ fun NavGraphBuilder.profileRoutes(
             entrantRepo = entrantRepo,
             ownerRepo = ownerRepo,
             imageRepo = imageRepo,
-            syncOwner = syncOwner,
             onOpenPolicies = { navController.navigate(ProfileRoutes.POLICIES) },
+            onRolesChanged = onRolesChanged,
             modifier = modifier,
         )
     }
@@ -121,8 +123,8 @@ fun ProfileScreen(
     entrantRepo: EntrantRepository? = null,
     ownerRepo: CampsiteOwnerRepository? = null,
     imageRepo: ImageRepository? = null,
-    syncOwner: Boolean = false,
     onOpenPolicies: () -> Unit = {},
+    onRolesChanged: (List<UserRole>) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -137,11 +139,11 @@ fun ProfileScreen(
             userId = resolvedId,
             scope = scope,
             entrantRepo = entrantRepo ?: EntrantRepository(),
-            ownerRepo = ownerRepo,
+            ownerRepo = ownerRepo ?: CampsiteOwnerRepository(),
             imageRepo = imageRepo ?: ImageRepository(),
-            syncOwner = syncOwner,
         ).apply { refresh() }
     }
+    controller.savedRoles?.let { LaunchedEffect(it) { onRolesChanged(it) } }
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -262,6 +264,14 @@ fun ProfileScreen(
                 isError = controller.phoneError != null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             )
+
+            Spacer(Modifier.height(24.dp))
+
+            AppSectionTitle("Roles")
+            RoleCheckboxes(controller.roles, controller::onRoleToggle)
+            controller.rolesError?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
 
             Spacer(Modifier.height(24.dp))
 

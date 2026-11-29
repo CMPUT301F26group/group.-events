@@ -40,12 +40,12 @@ class RegistrationScreenTest {
         initialEmail: String = "",
         initialOptOut: Boolean = false,
         initialProfilePictureUrl: String? = null,
-        initialRole: UserRole = UserRole.ENTRANT,
+        initialRoles: Set<UserRole> = setOf(UserRole.ENTRANT),
         nameError: String? = null,
         submitError: String? = null,
         isSubmitting: Boolean = false,
         onCreateAccountClick: () -> Unit = {},
-        onRoleSelected: (UserRole) -> Unit = {},
+        onRoleToggled: (UserRole) -> Unit = {},
     ) {
         composeRule.setContent {
             var name by remember { mutableStateOf(initialName) }
@@ -53,7 +53,7 @@ class RegistrationScreenTest {
             var email by remember { mutableStateOf(initialEmail) }
             var optOut by remember { mutableStateOf(initialOptOut) }
             var photoUrl by remember { mutableStateOf(initialProfilePictureUrl) }
-            var role by remember { mutableStateOf(initialRole) }
+            var roles by remember { mutableStateOf(initialRoles) }
 
             LottCampTheme {
                 RegistrationScreen(
@@ -67,10 +67,10 @@ class RegistrationScreenTest {
                     onOptOutOfNotificationsChange = { optOut = it },
                     profilePictureUrl = photoUrl,
                     onProfilePhotoSelected = { photoUrl = it },
-                    selectedRole = role,
-                    onRoleSelect = {
-                        role = it
-                        onRoleSelected(it)
+                    selectedRoles = roles,
+                    onRoleToggle = {
+                        roles = if (it in roles) roles - it else roles + it
+                        onRoleToggled(it)
                     },
                     onCreateAccountClick = onCreateAccountClick,
                     nameError = nameError,
@@ -115,7 +115,7 @@ class RegistrationScreenTest {
         var selectedRole: UserRole? = null
 
         launchRegistration(
-            onRoleSelected = { selectedRole = it },
+            onRoleToggled = { selectedRole = it },
             onCreateAccountClick = { createClicked = true },
         )
 
