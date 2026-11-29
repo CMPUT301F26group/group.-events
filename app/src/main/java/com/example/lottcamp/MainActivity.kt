@@ -86,6 +86,13 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
+                // Forgets the deleted user's screens and data, then shows account creation again
+                val onProfileDeleted = {
+                    ViewModelProvider(this@MainActivity)[RetainedControllers::class.java].clear()
+                    UserRole.entries.forEach { roleScreens.removeState(it.name) }
+                    activeRole = null
+                }
+
                 LaunchedEffect(registrationController) {
                     if (activeRole == null) {
                         registrationController.checkExistingAccount()
@@ -131,11 +138,13 @@ class MainActivity : ComponentActivity() {
                                         UserRole.ADMIN -> AdminNavGraph(
                                             roles = availableRoles,
                                             onRoleSelected = { activeRole = it },
+                                            onProfileDeleted = onProfileDeleted,
                                         )
 
                                         UserRole.ENTRANT -> EntrantNavGraph(
                                             roles = availableRoles,
                                             onRoleSelected = { activeRole = it },
+                                            onProfileDeleted = onProfileDeleted,
                                         )
 
                                         UserRole.OWNER -> OwnerNavGraph(

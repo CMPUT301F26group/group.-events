@@ -38,6 +38,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,6 +93,7 @@ fun NavGraphBuilder.profileRoutes(
     ownerRepo: CampsiteOwnerRepository? = null,
     imageRepo: ImageRepository? = null,
     syncOwner: Boolean = false,
+    onProfileDeleted: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     composable(ProfileRoutes.PROFILE) {
@@ -102,6 +104,7 @@ fun NavGraphBuilder.profileRoutes(
             imageRepo = imageRepo,
             syncOwner = syncOwner,
             onOpenPolicies = { navController.navigate(ProfileRoutes.POLICIES) },
+            onProfileDeleted = onProfileDeleted,
             modifier = modifier,
         )
     }
@@ -123,6 +126,7 @@ fun ProfileScreen(
     imageRepo: ImageRepository? = null,
     syncOwner: Boolean = false,
     onOpenPolicies: () -> Unit = {},
+    onProfileDeleted: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -142,6 +146,7 @@ fun ProfileScreen(
             syncOwner = syncOwner,
         ).apply { refresh() }
     }
+    if (controller.isDeleted) LaunchedEffect(Unit) { onProfileDeleted() }
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),

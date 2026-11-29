@@ -46,6 +46,8 @@ class ProfileController(
         private set
     var showDeleteDialog by mutableStateOf(false)
         private set
+    var isDeleted by mutableStateOf(false)
+        private set
     var statusMessage by mutableStateOf<String?>(null)
         private set
     var error by mutableStateOf<String?>(null)
@@ -189,6 +191,7 @@ class ProfileController(
                 notificationsEnabled = true
                 submitted = false
                 statusMessage = "Profile deleted"
+                isDeleted = true
             } finally {
                 isSaving = false
             }
