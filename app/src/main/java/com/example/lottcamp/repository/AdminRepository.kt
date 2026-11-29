@@ -144,15 +144,12 @@ open class AdminRepository(
         return CampsiteActivity(countActiveReservations(campsiteId), campsiteLotteries.count { isActive(it) })
     }
 
-    /** Deletes [user]'s profile. Deleting an owner also deletes their campsites. */
+    /** Deletes [user]'s profile and the data that belongs to it. Deleting an owner also deletes their campsites. */
     open suspend fun removeUser(user: UserProfile) {
         if (user.role == UserRole.OWNER) {
-            for (campsite in campsiteRepo.getCampsitesByOwner(user.id)) {
-                campsiteRepo.deleteCampsite(campsite.id)
-            }
-            owners.document(user.id).delete().await()
+            CampsiteOwnerRepository(db).deleteOwner(user.id)
         } else {
-            entrants.document(user.id).delete().await()
+            EntrantRepository(db).deleteEntrant(user.id)
         }
     }
 
@@ -172,13 +169,14 @@ open class AdminRepository(
         ).await()
     }
 
-    /** Clears [image] from the campsite or profile that uses it. */
+    /** Clears [image] from the campsite or profile that uses it, then deletes the stored image. */
     open suspend fun removeImage(image: UploadedImage) {
         if (image.type == ImageType.CAMPSITE) {
             campsites.document(image.sourceId).update("imageUrl", null).await()
         } else {
             entrants.document(image.sourceId).update("profilePictureUrl", null).await()
         }
+        image.imageId?.let { ImageRepository(db).delete(it) }
     }
 
     /** Number of active reservations for the campsite with [campsiteId]. */

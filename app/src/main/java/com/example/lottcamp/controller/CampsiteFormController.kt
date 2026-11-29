@@ -46,6 +46,8 @@ class CampsiteFormController(
         private set
     var description by mutableStateOf(existing?.description ?: "")
         private set
+    var rules by mutableStateOf(existing?.rulesAndPolicy ?: "")
+        private set
     var maxOccupancy by mutableStateOf(existing?.maxOccupancy?.toString() ?: "")
         private set
     var pricePerNight by mutableStateOf(existing?.let { "\$" + formatPrice(it.pricePerNight) } ?: "")
@@ -95,6 +97,7 @@ class CampsiteFormController(
     fun onNameChange(value: String) { name = value }
     fun onLocationChange(value: String) { location = value }
     fun onDescriptionChange(value: String) { description = value }
+    fun onRulesChange(value: String) { rules = value }
     fun onMaxOccupancyChange(value: String) { maxOccupancy = value }
     fun onPricePerNightChange(value: String) { pricePerNight = value }
     fun onLatitudeChange(value: String) { latitudeText = value }
@@ -152,6 +155,7 @@ class CampsiteFormController(
                         name = name.trim(),
                         locationName = location.trim(),
                         description = description.trim(),
+                        rulesAndPolicy = rules.trim(),
                         maxOccupancy = occupancy,
                         pricePerNight = price,
                         tags = selectedTags.toList(),

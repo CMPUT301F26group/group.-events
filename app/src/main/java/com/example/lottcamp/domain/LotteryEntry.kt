@@ -19,4 +19,10 @@ data class LotteryEntry(
         check(status == EntryStatus.WON) { "Can only decline if selected as a winner." }
         return copy(status = EntryStatus.DECLINED)
     }
+
+    /** Transitions state when a winner reserves a campsite. */
+    fun book(): LotteryEntry {
+        check(status == EntryStatus.WON) { "Can only book if selected as a winner." }
+        return copy(status = EntryStatus.BOOKED)
+    }
 }

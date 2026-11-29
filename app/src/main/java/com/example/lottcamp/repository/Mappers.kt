@@ -143,6 +143,7 @@ fun ReservationDoc.toDomain(): Reservation = Reservation(
     lotteryId = lotteryId,
     checkIn = checkIn.toLocalDate() ?: LocalDate.now(),
     checkOut = checkOut.toLocalDate() ?: LocalDate.now(),
+    guests = guests,
     status = try { ReservationStatus.valueOf(status) } catch (e: Exception) { ReservationStatus.ACTIVE },
     createdAt = createdAt.toInstant() ?: Instant.now()
 )
@@ -154,6 +155,7 @@ fun Reservation.toDoc(): ReservationDoc = ReservationDoc(
     lotteryId = lotteryId,
     checkIn = checkIn.toTimestamp(),
     checkOut = checkOut.toTimestamp(),
+    guests = guests,
     status = status.name,
     createdAt = createdAt.toTimestamp() ?: Timestamp.now()
 )

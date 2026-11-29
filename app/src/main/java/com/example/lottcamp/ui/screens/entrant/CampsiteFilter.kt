@@ -4,6 +4,7 @@ import com.example.lottcamp.domain.Campsite
 import com.example.lottcamp.repository.CampsiteRepository
 import com.example.lottcamp.repository.LotteryRepository
 import java.time.LocalDate
+import java.time.ZoneId
 
 data class CampsiteFilter(
     val name: String? = null,
@@ -31,6 +32,19 @@ data class CampsiteFilter(
         }
         locationName?.let { location ->
             matches = matches.intersect(campsiteRepo.searchCampsitesByLocation(location)).toList()
+        }
+        if (startDate != null || endDate != null) {
+            val zone = ZoneId.systemDefault()
+            val ids = lotteryRepo.getActiveLotteries()
+                .filter { lottery ->
+                    lottery.stayDates(zone).any { date ->
+                        (startDate == null || !date.isBefore(startDate)) &&
+                            (endDate == null || !date.isAfter(endDate))
+                    }
+                }
+                .flatMap { it.campsites.map { campsite -> campsite.id } }
+                .toSet()
+            matches = matches.filter { it.id in ids }
         }
         return matches
     }

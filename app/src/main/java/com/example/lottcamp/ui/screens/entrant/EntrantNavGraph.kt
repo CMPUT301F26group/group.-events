@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens.entrant
 
+import com.example.lottcamp.ui.components.AppNoticeDialog
 import android.os.Build
 import android.provider.Settings
 import androidx.annotation.RequiresApi
@@ -10,12 +11,11 @@ import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,13 +30,19 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.lottcamp.controller.EntrantBookingsController
 import com.example.lottcamp.controller.EntrantCampsiteDetailsController
+import com.example.lottcamp.controller.EntrantMessagesController
 import com.example.lottcamp.controller.EntrantRoutes
 import com.example.lottcamp.controller.EntrantSearchController
+import com.example.lottcamp.controller.ReservationConfirmedController
+import com.example.lottcamp.controller.ReserveStayController
+import com.example.lottcamp.controller.rememberNavRelay
+import com.example.lottcamp.controller.rememberRetained
 import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.repository.EntrantRepository
 import com.example.lottcamp.ui.components.AppNavBar
 import com.example.lottcamp.ui.components.AppNavItem
 import com.example.lottcamp.ui.screens.ProfileRoutes
+import com.example.lottcamp.ui.screens.owner.ChatScreen
 import com.example.lottcamp.ui.screens.profileRoutes
 
 /**
@@ -44,7 +50,8 @@ import com.example.lottcamp.ui.screens.profileRoutes
  * navigation bar.
  *
  * Resolves the entrant identifier once at the top level, instantiates controllers and navigation
- * helpers, and surfaces errors via an [AlertDialog].
+ * helpers, and surfaces errors via an [AlertDialog]. Search and bookings data is kept across tab
+ * and role changes.
  *
  * @param modifier Modifier applied to the outer scaffold.
  * @param data Repository providing entrant reservations, campsites, and lottery entries.
@@ -72,25 +79,22 @@ fun EntrantNavGraph(
     val repository = remember { data }
     val scope = rememberCoroutineScope()
     val navController = rememberNavController()
-    val back: () -> Unit = { navController.popBackStack() }
-    val go: (String) -> Unit = { navController.navigate(it) }
+    // Retained controllers outlive this NavController, so they navigate through a relay
+    val nav = rememberNavRelay("entrant/nav", navController)
+    val back: () -> Unit = nav::back
+    val go: (String) -> Unit = nav::navigate
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
-    val searchController = remember(scope, repository) {
-        EntrantSearchController(
-            scope = scope,
-            navigate = go,
-            back = back,
-        )
+    val searchController = rememberRetained("entrant/search") {
+        EntrantSearchController(scope = it, navigate = go, back = back)
     }
 
-    val bookingsController = remember(entrantId, scope, repository) {
-        EntrantBookingsController(
-            entrantId = entrantId,
-            scope = scope,
-            data = repository,
-            navigate = go,
-        )
+    val bookingsController = rememberRetained("entrant/bookings/$entrantId") {
+        EntrantBookingsController(entrantId = entrantId, scope = it, data = repository, navigate = go)
+    }
+
+    val messagesController = rememberRetained("entrant/messages/$entrantId") {
+        EntrantMessagesController(entrantId, it, repository, navigate = go, back = back)
     }
 
     // Reload the campsites whenever the search screen is shown again so ratings left on the
@@ -99,27 +103,12 @@ fun EntrantNavGraph(
         if (currentRoute == EntrantRoutes.SEARCH) searchController.refreshResults()
     }
 
-    val activeError = searchController.error ?: bookingsController.error
-    activeError?.let { message ->
-        AlertDialog(
-            onDismissRequest = {
-                searchController.clearError()
-                bookingsController.clearError()
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        searchController.clearError()
-                        bookingsController.clearError()
-                    }
-                ) {
-                    Text("OK")
-                }
-            },
-            title = { Text("Something went wrong") },
-            text = { Text(message) },
-        )
-    }
+    val activeError = searchController.error ?: bookingsController.error ?: messagesController.error
+    AppNoticeDialog(activeError, {
+        searchController.clearError()
+        bookingsController.clearError()
+        messagesController.clearError()
+    })
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -138,7 +127,10 @@ fun EntrantNavGraph(
                     icon = Icons.Outlined.Home,
                 )
                 AppNavItem(
-                    selected = currentRoute == EntrantRoutes.BOOKINGS,
+                    selected = currentRoute == EntrantRoutes.BOOKINGS ||
+                            currentRoute == EntrantRoutes.RESERVE_STAY ||
+                            currentRoute == EntrantRoutes.RESERVATION_CONFIRMED ||
+                            currentRoute == EntrantRoutes.VIEW_RESERVATION,
                     onClick = {
                         navController.navigate(EntrantRoutes.BOOKINGS) {
                             launchSingleTop = true
@@ -148,7 +140,7 @@ fun EntrantNavGraph(
                     icon = Icons.Outlined.CalendarToday,
                 )
                 AppNavItem(
-                    selected = currentRoute == EntrantRoutes.MESSAGES,
+                    selected = currentRoute == EntrantRoutes.MESSAGES || currentRoute == EntrantRoutes.CHAT,
                     onClick = {
                         navController.navigate(EntrantRoutes.MESSAGES) {
                             launchSingleTop = true
@@ -192,7 +184,33 @@ fun EntrantNavGraph(
                 EntrantBookingsScreen(controller = bookingsController)
             }
             composable(EntrantRoutes.MESSAGES) {
-                EntrantMessagesScreen(navController, Modifier)
+                LaunchedEffect(messagesController) { messagesController.refresh() }
+                EntrantMessagesScreen(controller = messagesController)
+            }
+            composable(
+                route = EntrantRoutes.CHAT,
+                arguments = listOf(navArgument("reservationId") { type = NavType.StringType }),
+            ) { entry ->
+                val reservationId = getArg(entry, "reservationId")
+                val chat = remember(reservationId) { messagesController.chat(reservationId) }
+                DisposableEffect(chat) {
+                    chat.start()
+                    onDispose { chat.stop() }
+                }
+                ChatScreen(
+                    title = chat.title,
+                    subtitle = chat.subtitle,
+                    bubbles = chat.bubbles,
+                    draft = chat.draft,
+                    onDraftChange = chat::onDraftChange,
+                    sending = chat.sending,
+                    onSend = chat::onSendClick,
+                    error = chat.error,
+                    onDismissError = chat::clearError,
+                    onBack = chat::onBackClick,
+                    hasOlder = chat.hasOlder,
+                    onLoadOlder = chat::loadOlder,
+                )
             }
             profileRoutes(navController, userId = entrantId, entrantRepo = repository)
             composable(
@@ -231,6 +249,74 @@ fun EntrantNavGraph(
                 val campsiteId = getArg(entry, "campsiteId")
                 val rating = entry.arguments?.getInt("rating") ?: 0
                 EntrantRatingSubmittedScreen(navController, Modifier, campsiteId, rating, repository)
+            }
+            composable(
+                route = EntrantRoutes.RESERVE_STAY,
+                arguments = listOf(navArgument("entryId") { type = NavType.StringType }),
+            ) { entry ->
+                val entryId = getArg(entry, "entryId")
+                val reserveController = remember(entryId, scope, repository) {
+                    ReserveStayController(
+                        entryId = entryId,
+                        scope = scope,
+                        data = repository,
+                        onReserved = { id ->
+                            navController.navigate(EntrantRoutes.reservationConfirmed(id)) {
+                                popUpTo(EntrantRoutes.BOOKINGS)
+                            }
+                        },
+                        onDeclined = {
+                            navController.popBackStack(EntrantRoutes.BOOKINGS, inclusive = false)
+                        },
+                        back = back,
+                    )
+                }
+                LaunchedEffect(reserveController) {
+                    reserveController.refresh()
+                }
+                ReserveStayScreen(controller = reserveController)
+            }
+            composable(
+                route = EntrantRoutes.VIEW_RESERVATION,
+                arguments = listOf(navArgument("reservationId") { type = NavType.StringType }),
+            ) { entry ->
+                val reservationId = getArg(entry, "reservationId")
+                val viewController = remember(reservationId, scope, repository) {
+                    ReservationConfirmedController(
+                        reservationId = reservationId,
+                        appContext = context.applicationContext,
+                        scope = scope,
+                        data = repository,
+                        onViewBookings = back,
+                    )
+                }
+                LaunchedEffect(viewController) {
+                    viewController.refresh()
+                }
+                ReservationDetailsScreen(controller = viewController)
+            }
+            composable(
+                route = EntrantRoutes.RESERVATION_CONFIRMED,
+                arguments = listOf(navArgument("reservationId") { type = NavType.StringType }),
+            ) { entry ->
+                val reservationId = getArg(entry, "reservationId")
+                val confirmedController = remember(reservationId, scope, repository) {
+                    ReservationConfirmedController(
+                        reservationId = reservationId,
+                        appContext = context.applicationContext,
+                        scope = scope,
+                        data = repository,
+                        onViewBookings = {
+                            navController.navigate(EntrantRoutes.BOOKINGS) {
+                                popUpTo(EntrantRoutes.BOOKINGS) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+                LaunchedEffect(confirmedController) {
+                    confirmedController.refresh()
+                }
+                ReservationConfirmedScreen(controller = confirmedController)
             }
         }
     }

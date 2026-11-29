@@ -9,6 +9,7 @@ data class ReservationDoc(
     val lotteryId: String = "",
     val checkIn: Timestamp? = null,
     val checkOut: Timestamp? = null,
+    val guests: Int = 1,
     val status: String = ReservationStatus.ACTIVE.name,
     val createdAt: Timestamp = Timestamp.now()
 )

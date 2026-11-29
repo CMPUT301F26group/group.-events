@@ -37,6 +37,13 @@ data class WaitingListCard(
     val entrantCount: Int,
 )
 
+/** Won lottery data ready to render in the waiting lists tab, with the date to reserve by. */
+data class WonLotteryCard(
+    val entryId: String,
+    val campsiteNames: String,
+    val deadline: Instant,
+)
+
 /**
  * Controller for the entrant bookings screen, managing active reservations, past stays,
  * waiting list entries, and confirmation dialogs.
@@ -57,7 +64,9 @@ class EntrantBookingsController(
     val activeBookings = mutableStateListOf<BookingCard>()
     val pastBookings = mutableStateListOf<BookingCard>()
     val waitingLists = mutableStateListOf<WaitingListCard>()
+    val wonLotteries = mutableStateListOf<WonLotteryCard>()
 
+    /** Whether the first load is still running. */
     var isLoading by mutableStateOf(true)
         private set
 
@@ -78,9 +87,8 @@ class EntrantBookingsController(
     fun refresh() {
         Log.d(TAG, "controller#$instanceId refresh() called, isLoading=$isLoading, mainThread=${Looper.myLooper() == Looper.getMainLooper()}")
         scope.launch {
-            isLoading = true
             error = null
-            Log.d(TAG, "controller#$instanceId coroutine started, set isLoading=$isLoading on thread=${Thread.currentThread().name}")
+            Log.d(TAG, "controller#$instanceId coroutine started, isLoading=$isLoading on thread=${Thread.currentThread().name}")
             try {
                 withTimeout(10_000L.milliseconds) {
                     val campsites = data.getCampsites().associateBy { it.id }
@@ -142,6 +150,24 @@ class EntrantBookingsController(
 
                     waitingLists.clear()
                     waitingLists.addAll(waitingCards)
+
+                    val wonCards = entries
+                        .filter { it.status == EntryStatus.WON }
+                        .mapNotNull { entry ->
+                            data.getLottery(entry.lotteryId)?.takeIf { it.isReservable() }
+                                ?.let { entry to it }
+                        }
+                        .distinctBy { (_, lottery) -> lottery.id }
+                        .map { (entry, lottery) ->
+                            WonLotteryCard(
+                                entry.id,
+                                lottery.campsites.joinToString(", ") { it.name },
+                                lottery.bookingStart,
+                            )
+                        }
+
+                    wonLotteries.clear()
+                    wonLotteries.addAll(wonCards)
                     Log.d(TAG, "controller#$instanceId populated lists: active=${activeBookings.size}, past=${pastBookings.size}, waiting=${waitingLists.size}")
                 }
             } catch (e: Exception) {
@@ -169,14 +195,23 @@ class EntrantBookingsController(
             try {
                 data.cancelReservation(booking.reservationId)
                 activeBookings.removeAll { it.reservationId == booking.reservationId }
+                navigate(EntrantRoutes.reservationConfirmed(booking.reservationId))
             } catch (e: Exception) {
                 error = "Couldn't cancel booking: ${e.message}"
             }
         }
     }
 
+    fun onViewBookingClick(booking: BookingCard) {
+        navigate(EntrantRoutes.viewReservation(booking.reservationId))
+    }
+
     fun onRateCampsiteClick(booking: BookingCard) {
         navigate(EntrantRoutes.rateCampsite(booking.campsiteId))
+    }
+
+    fun onChooseDatesClick(card: WonLotteryCard) {
+        navigate(EntrantRoutes.reserveStay(card.entryId))
     }
 
     fun onLeaveWaitingListClick(waiting: WaitingListCard) {

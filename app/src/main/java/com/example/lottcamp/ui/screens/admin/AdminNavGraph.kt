@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens.admin
 
+import com.example.lottcamp.ui.components.AppNoticeDialog
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -7,15 +8,11 @@ import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
@@ -26,6 +23,7 @@ import androidx.navigation.navArgument
 import com.example.lottcamp.controller.AdminController
 import com.example.lottcamp.controller.AdminHomeController
 import com.example.lottcamp.controller.AdminRoutes
+import com.example.lottcamp.controller.rememberRetained
 import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.repository.AdminRepository
 import com.example.lottcamp.ui.components.AppNavBar
@@ -35,7 +33,8 @@ import com.example.lottcamp.ui.screens.profileRoutes
 
 /**
  * Navigation between all admin screens, starting at the admin home screen, with a bottom nav bar.
- * Loads the admin data when first shown, and shows a dialog if loading or a removal fails.
+ * Loads the admin data once and keeps it across role switches, and shows a dialog if loading or a
+ * removal fails.
  *
  * @param modifier Applied to the scaffold around the admin screens.
  * @param data Where the admin data comes from.
@@ -49,24 +48,13 @@ fun AdminNavGraph(
     roles: List<UserRole> = emptyList(),
     onRoleSelected: (UserRole) -> Unit = {},
 ) {
-    val scope = rememberCoroutineScope()
-    val controller = remember { AdminController(data, scope) }
+    val controller = rememberRetained("admin") { AdminController(data, it).apply { refresh() } }
     val navController = rememberNavController()
     val back: () -> Unit = { navController.popBackStack() }
     val go: (String) -> Unit = { navController.navigate(it) }
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
-    // Load the data once, when the admin screens first open
-    LaunchedEffect(Unit) { controller.refresh() }
-
-    controller.error?.let { message ->
-        AlertDialog(
-            onDismissRequest = { controller.clearError() },
-            confirmButton = { TextButton(onClick = { controller.clearError() }) { Text("OK") } },
-            title = { Text("Something went wrong") },
-            text = { Text(message) },
-        )
-    }
+    AppNoticeDialog(controller.error, { controller.clearError() })
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

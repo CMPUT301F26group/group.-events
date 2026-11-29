@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens
 
+import com.example.lottcamp.ui.components.AppNoticeDialog
 import android.annotation.SuppressLint
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -37,13 +37,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +56,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.example.lottcamp.controller.ProfileController
+import com.example.lottcamp.controller.rememberRetained
 import com.example.lottcamp.repository.CampsiteOwnerRepository
 import com.example.lottcamp.repository.EntrantRepository
 import com.example.lottcamp.repository.ImageRepository
@@ -128,13 +126,13 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val resolvedId = remember(userId) {
         userId
             ?: Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
             ?: ""
     }
-    val controller = remember(resolvedId, scope, entrantRepo, ownerRepo, imageRepo, syncOwner) {
+    // Loaded once and kept for the session, so returning to the profile shows it instantly
+    val controller = rememberRetained("profile/$resolvedId") { scope ->
         ProfileController(
             userId = resolvedId,
             scope = scope,
@@ -142,11 +140,8 @@ fun ProfileScreen(
             ownerRepo = ownerRepo,
             imageRepo = imageRepo ?: ImageRepository(),
             syncOwner = syncOwner,
-            onOpenPolicies = onOpenPolicies,
-        )
+        ).apply { refresh() }
     }
-
-    LaunchedEffect(controller) { controller.refresh() }
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -310,7 +305,7 @@ fun ProfileScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = controller::onPoliciesClick)
+                    .clickable(onClick = onOpenPolicies)
                     .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -370,14 +365,7 @@ fun ProfileScreen(
         )
     }
 
-    controller.error?.let { message ->
-        AlertDialog(
-            onDismissRequest = controller::clearError,
-            confirmButton = { TextButton(onClick = controller::clearError) { Text("OK") } },
-            title = { Text("Something went wrong") },
-            text = { Text(message) },
-        )
-    }
+    AppNoticeDialog(controller.error, controller::clearError)
 }
 
 /** Policies and guidelines page opened from [ProfileScreen]. */

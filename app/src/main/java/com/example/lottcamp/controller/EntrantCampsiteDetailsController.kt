@@ -1,7 +1,5 @@
 package com.example.lottcamp.controller
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -82,7 +80,7 @@ class EntrantCampsiteDetailsController(
     private val dateToLotteryMap: Map<LocalDate, Lottery>
         get() = buildMap {
             for (lottery in upcomingLotteries) {
-                for (date in lottery.bookingDates(zoneId)) {
+                for (date in lottery.stayDates(zoneId)) {
                     put(date, lottery)
                 }
             }
@@ -91,7 +89,7 @@ class EntrantCampsiteDetailsController(
     /** Days in [displayedYearMonth] belonging to any upcoming or open lottery. */
     val availableDaysInMonth: Set<Int>
         get() = upcomingLotteries
-            .flatMap { it.bookingDates(zoneId) }
+            .flatMap { it.stayDates(zoneId) }
             .filter { YearMonth.from(it) == displayedYearMonth }
             .map { it.dayOfMonth }
             .toSet()
@@ -99,7 +97,7 @@ class EntrantCampsiteDetailsController(
     /** Days in [displayedYearMonth] belonging to [selectedLottery]. */
     val selectedDaysInMonth: Set<Int>
         get() = selectedLottery
-            ?.bookingDates(zoneId)
+            ?.stayDates(zoneId)
             ?.filter { YearMonth.from(it) == displayedYearMonth }
             ?.map { it.dayOfMonth }
             ?.toSet()
@@ -230,20 +228,5 @@ class EntrantCampsiteDetailsController(
                 selectedWaitlistCount = 0
             }
         }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.O)
-    private fun Lottery.bookingDates(zoneId: ZoneId): List<LocalDate> {
-        val start = bookingStart.atZone(zoneId).toLocalDate()
-        val end = bookingEnd.atZone(zoneId).toLocalDate()
-        if (end.isBefore(start)) return listOf(start)
-
-        val dates = mutableListOf<LocalDate>()
-        var current = start
-        while (!current.isAfter(end)) {
-            dates.add(current)
-            current = current.plusDays(1)
-        }
-        return dates
     }
 }

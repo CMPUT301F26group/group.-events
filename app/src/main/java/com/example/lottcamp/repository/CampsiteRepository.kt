@@ -4,7 +4,9 @@ import com.example.lottcamp.data.CampsiteDoc
 import com.example.lottcamp.data.ReviewDoc
 import com.example.lottcamp.domain.Campsite
 import com.google.firebase.Firebase
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
@@ -46,7 +48,25 @@ class CampsiteRepository(
         }
     }
 
+    /**
+     * Deletes the campsite and everything that only exists for it: its photo, reviews and
+     * reservations. It is taken out of its lotteries, and a lottery left with no campsites
+     * is deleted along with its entries.
+     */
     suspend fun deleteCampsite(id: String) {
+        val doc = collection.document(id).get().await().toObject(CampsiteDoc::class.java)
+        reviews.whereEqualTo("campsiteId", id).deleteAll()
+        db.collection("reservations").whereEqualTo("campsiteId", id).deleteAll()
+        for (lottery in db.collection("lotteries").whereArrayContains("campsiteIds", id).get().await()) {
+            val remaining = (lottery.get("campsiteIds") as? List<*>).orEmpty() - id
+            if (remaining.isEmpty()) {
+                db.collection("lottery_entries").whereEqualTo("lotteryId", lottery.id).deleteAll()
+                lottery.reference.delete().await()
+            } else {
+                lottery.reference.update("campsiteIds", FieldValue.arrayRemove(id)).await()
+            }
+        }
+        doc?.imageUrl?.let { ImageRepository(db).delete(it) }
         collection.document(id).delete().await()
     }
 
@@ -149,5 +169,14 @@ class CampsiteRepository(
         }
         return if (docs.isEmpty()) this
         else copy(ratingSum = docs.sumOf { it.rating }, ratingCount = docs.size)
+    }
+}
+
+/** Deletes every document this query matches, in batches of at most 500. */
+internal suspend fun Query.deleteAll() {
+    get().await().documents.chunked(500).forEach { chunk ->
+        val batch = firestore.batch()
+        chunk.forEach { batch.delete(it.reference) }
+        batch.commit().await()
     }
 }

@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens.owner
 
+import com.example.lottcamp.ui.components.AppNoticeDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -7,12 +8,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,6 +30,7 @@ import coil3.compose.AsyncImage
 import com.example.lottcamp.controller.CampsiteDetailsController
 import com.example.lottcamp.controller.CampsiteFormController
 import com.example.lottcamp.controller.ChatController
+import com.example.lottcamp.controller.ChatThread
 import com.example.lottcamp.controller.LotteryFormController
 import com.example.lottcamp.controller.OwnerController
 import com.example.lottcamp.controller.OwnerHomeController
@@ -37,6 +38,7 @@ import com.example.lottcamp.controller.OwnerNotificationsController
 import com.example.lottcamp.controller.OwnerReservationsController
 import com.example.lottcamp.controller.OwnerRoutes
 import com.example.lottcamp.controller.WaitingListController
+import com.example.lottcamp.controller.rememberRetained
 import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.repository.CampsiteOwnerRepository
 import com.example.lottcamp.repository.CampsiteRepository
@@ -53,7 +55,8 @@ import com.example.lottcamp.ui.components.MainTab
 
 /**
  * Navigation between all owner screens, starting at the owner home screen.
- * Loads the owner's data when first shown, and shows a dialog if loading or saving fails.
+ * Loads the owner's data once and keeps it across role switches, and shows a dialog if loading or
+ * saving fails.
  *
  * @param ownerId Android ID of the owner.
  * @param availableRoles Roles the user may switch to, shown in the role pill.
@@ -86,7 +89,9 @@ fun OwnerNavGraph(
             modifier = Modifier.fillMaxSize(),
         )
     }
-    val controller = remember { OwnerController(ownerId, data, lotteryRepo, reservationRepo, scope) }
+    val controller = rememberRetained("owner/$ownerId") {
+        OwnerController(ownerId, data, lotteryRepo, reservationRepo, it).apply { refresh() }
+    }
     val navController = rememberNavController()
     val go: (String) -> Unit = { navController.navigate(it) }
     val back: () -> Unit = { navController.popBackStack() }
@@ -99,17 +104,7 @@ fun OwnerNavGraph(
         else -> MainTab.Explore
     }
 
-    // Load everything once, when the owner screens first open
-    LaunchedEffect(Unit) { controller.refresh() }
-
-    controller.error?.let { message ->
-        AlertDialog(
-            onDismissRequest = { controller.clearError() },
-            confirmButton = { TextButton(onClick = { controller.clearError() }) { Text("OK") } },
-            title = { Text("Something went wrong") },
-            text = { Text(message) },
-        )
-    }
+    AppNoticeDialog(controller.error, { controller.clearError() })
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -300,9 +295,21 @@ fun OwnerNavGraph(
             composable(OwnerRoutes.CHAT) { entry ->
                 val id = entry.arguments?.getString("id") ?: ""
                 val screen = remember(id) {
-                    ChatController(ownerId, id, controller, entrantRepo, ownerRepo, messageRepo, scope, back)
+                    ChatController(ownerId, id, messageRepo, scope, back) {
+                        val reservation = controller.reservations.find { it.id == id }
+                            ?: throw IllegalStateException("Reservation not found")
+                        ChatThread(
+                            myName = ownerRepo.getOwnerById(ownerId)?.name ?: "Campsite owner",
+                            otherId = reservation.entrantId,
+                            otherName = entrantRepo.getEntrantByAndroidId(reservation.entrantId)?.name ?: "Entrant",
+                            campsiteName = controller.campsite(reservation.campsiteId)?.name ?: "Campsite",
+                        )
+                    }
                 }
-                LaunchedEffect(id) { screen.refresh() }
+                DisposableEffect(screen) {
+                    screen.start()
+                    onDispose { screen.stop() }
+                }
                 ChatScreen(
                     title = screen.title,
                     subtitle = screen.subtitle,
@@ -315,6 +322,8 @@ fun OwnerNavGraph(
                     onDismissError = screen::clearError,
                     onBack = screen::onBackClick,
                     modifier = Modifier.padding(innerPadding),
+                    hasOlder = screen.hasOlder,
+                    onLoadOlder = screen::loadOlder,
                 )
             }
         }
@@ -356,6 +365,8 @@ private fun CampsiteForm(
         onLocationChange = screen::onLocationChange,
         description = screen.description,
         onDescriptionChange = screen::onDescriptionChange,
+        rules = screen.rules,
+        onRulesChange = screen::onRulesChange,
         maxOccupancy = screen.maxOccupancy,
         onMaxOccupancyChange = screen::onMaxOccupancyChange,
         occupancyError = screen.occupancyError,
@@ -397,6 +408,8 @@ private fun LotteryForm(screen: LotteryFormController, modifier: Modifier) {
         options = screen.options,
         selectedIds = screen.selectedIds,
         onCampsiteToggle = screen::onCampsiteToggle,
+        showOthers = screen.showOthers,
+        onShowOthersToggle = screen::onShowOthersToggle,
         registrationStart = screen.registrationStart,
         onRegistrationStartChange = screen::onRegistrationStartChange,
         registrationEnd = screen.registrationEnd,

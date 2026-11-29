@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.example.lottcamp.ui.theme.ScaledButtonControl
 import java.text.DateFormatSymbols
@@ -41,6 +42,7 @@ import java.util.Calendar
  * @param modifier Applied to the calendar.
  * @param availableDays Days of the month with open lotteries (dimly highlighted).
  * @param selectedDays Days of the month belonging to the currently selected lottery.
+ * @param disabledDays Days of the month that are unavailable (muted, struck through, not tappable).
  * @param onDayClick Invoked when an interactive day is tapped.
  */
 @Composable
@@ -53,6 +55,7 @@ fun AppCalendar(
     modifier: Modifier = Modifier,
     availableDays: Set<Int> = emptySet(),
     selectedDays: Set<Int> = emptySet(),
+    disabledDays: Set<Int> = emptySet(),
     onDayClick: ((Int) -> Unit)? = null,
 ) {
     val first = remember(year, month) {
@@ -105,7 +108,9 @@ fun AppCalendar(
                     val inMonth = day in 1..daysInMonth
                     val isPrimary = inMonth && (day in bookedDays || day in selectedDays)
                     val isAvailable = inMonth && !isPrimary && day in availableDays
-                    val isInteractive = inMonth && onDayClick != null && (day in availableDays || day in selectedDays)
+                    val isDisabled = inMonth && !isPrimary && day in disabledDays
+                    val isInteractive = inMonth && !isDisabled && onDayClick != null &&
+                            (day in availableDays || day in selectedDays)
 
                     val bgColor = when {
                         isPrimary -> MaterialTheme.colorScheme.primary
@@ -147,6 +152,7 @@ fun AppCalendar(
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = fontWeight,
                                 color = textColor,
+                                textDecoration = if (isDisabled) TextDecoration.LineThrough else null,
                             )
                         }
                     }

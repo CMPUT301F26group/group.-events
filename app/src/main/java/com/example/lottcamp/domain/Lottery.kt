@@ -1,6 +1,8 @@
 package com.example.lottcamp.domain
 import com.example.lottcamp.data.EntryStatus
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 
 /**
@@ -20,6 +22,24 @@ data class Lottery(
     /** Checks whether the registration window is currently active. */
     fun isRegistrationOpen(now: Instant = Instant.now()): Boolean {
         return now.isAfter(registrationStart) && now.isBefore(registrationEnd)
+    }
+
+    /** Checks whether a winner can still reserve, which is only before the booking window starts. */
+    fun isReservable(now: Instant = Instant.now()): Boolean = now.isBefore(bookingStart)
+
+    /** Every date from [bookingStart] to [bookingEnd] inclusive in [zoneId]. */
+    fun stayDates(zoneId: ZoneId): List<LocalDate> {
+        val start = bookingStart.atZone(zoneId).toLocalDate()
+        val end = bookingEnd.atZone(zoneId).toLocalDate()
+        if (end.isBefore(start)) return listOf(start)
+
+        val dates = mutableListOf<LocalDate>()
+        var current = start
+        while (!current.isAfter(end)) {
+            dates.add(current)
+            current = current.plusDays(1)
+        }
+        return dates
     }
 
     /** Checks whether a waitlist has reached its maximum capacity. */

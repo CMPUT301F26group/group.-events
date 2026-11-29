@@ -45,6 +45,8 @@ fun CampsiteFormScreen(
     onLocationChange: (String) -> Unit,
     description: String,
     onDescriptionChange: (String) -> Unit,
+    rules: String,
+    onRulesChange: (String) -> Unit,
     maxOccupancy: String,
     onMaxOccupancyChange: (String) -> Unit,
     occupancyError: String?,
@@ -104,6 +106,15 @@ fun CampsiteFormScreen(
                 onValueChange = onDescriptionChange,
                 label = "Description & amenities",
                 placeholder = "Describe your campsite",
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            AppTextField(
+                value = rules,
+                onValueChange = onRulesChange,
+                label = "Rules & cancellation policy",
+                placeholder = "e.g. Quiet hours 10 PM to 7 AM. Full refund up to 7 days before.",
             )
 
             Spacer(Modifier.height(8.dp))
@@ -184,6 +195,8 @@ fun CampsiteFormScreenPreview() {
             onLocationChange = {},
             description = "Riverside sites, cookhouse, tennis court",
             onDescriptionChange = {},
+            rules = "Quiet hours 10 PM to 7 AM.",
+            onRulesChange = {},
             maxOccupancy = "8",
             onMaxOccupancyChange = {},
             occupancyError = null,

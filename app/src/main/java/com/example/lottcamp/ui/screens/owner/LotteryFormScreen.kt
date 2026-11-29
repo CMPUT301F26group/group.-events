@@ -37,6 +37,8 @@ fun LotteryFormScreen(
     options: List<Campsite>,
     selectedIds: Set<String>,
     onCampsiteToggle: (String) -> Unit,
+    showOthers: Boolean,
+    onShowOthersToggle: () -> Unit,
     registrationStart: Long?,
     onRegistrationStartChange: (Long) -> Unit,
     registrationEnd: Long?,
@@ -82,10 +84,9 @@ fun LotteryFormScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
-            // TODO: US 02.04.08, lotteries shared with other owners. Needs a way to find their campsites.
             AppCheckbox(
-                checked = false,
-                onCheckedChange = {},
+                checked = showOthers,
+                onCheckedChange = { onShowOthersToggle() },
                 label = "Add a campsite from another owner",
             )
 
@@ -158,6 +159,7 @@ fun LotteryFormScreenPreview() {
             options = listOf(pine, bow),
             selectedIds = setOf("1", "2"),
             onCampsiteToggle = {},
+            showOthers = false, onShowOthersToggle = {},
             registrationStart = 1807401600000, onRegistrationStartChange = {},
             registrationEnd = 1808006400000, onRegistrationEndChange = {},
             bookingStart = 1808179200000, onBookingStartChange = {},

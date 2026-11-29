@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.lottcamp.components.formatDate
 import com.example.lottcamp.data.EntryStatus
-import com.example.lottcamp.data.NotificationDoc
+import com.example.lottcamp.repository.lotteryResultNotification
 import com.example.lottcamp.domain.Entrant
 import com.example.lottcamp.domain.Lottery
 import com.example.lottcamp.domain.LotteryEntry
@@ -15,7 +15,6 @@ import com.example.lottcamp.repository.EntrantRepository
 import com.example.lottcamp.repository.LotteryEntryRepository
 import com.example.lottcamp.repository.LotteryRepository
 import com.example.lottcamp.repository.NotificationRepository
-import com.google.firebase.Timestamp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -119,21 +118,12 @@ class WaitingListController(
         drawn.forEach { entries.saveEntry(it) }
 
         // Tell everyone the result, unless they opted out of notifications
-        val now = Timestamp.now()
         val names = lottery.campsites.joinToString(", ") { it.name }
         val docs = drawn
             .filter { people[it.entrantId]?.notificationsEnabled != false }
             .map { entry ->
-                val won = entry.status == EntryStatus.WON
-                NotificationDoc(
-                    title = if (won) "You won the lottery" else "Lottery result",
-                    senderId = null,
-                    senderName = "System",
-                    recipientId = entry.entrantId,
-                    recipientName = people[entry.entrantId]?.name ?: "",
-                    message = if (won) "You won a spot at $names. Open Bookings to reserve your dates."
-                    else "You weren't selected for $names this time.",
-                    sentAt = now,
+                lotteryResultNotification(
+                    entry.entrantId, people[entry.entrantId]?.name ?: "", names, entry.status == EntryStatus.WON,
                 )
             }
         notifications.send(docs)

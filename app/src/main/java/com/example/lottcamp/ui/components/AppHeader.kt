@@ -45,7 +45,7 @@ fun AppHeader(
         Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary))
         Spacer(Modifier.width(12.dp))
         Text(
-            text = "Campsite App",
+            text = "LottCamp",
             fontSize = 28.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f),

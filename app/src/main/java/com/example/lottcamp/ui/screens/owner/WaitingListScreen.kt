@@ -1,5 +1,6 @@
 package com.example.lottcamp.ui.screens.owner
 
+import com.example.lottcamp.ui.components.AppNoticeDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -10,11 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -42,14 +41,7 @@ fun WaitingListScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    error?.let {
-        AlertDialog(
-            onDismissRequest = onDismissError,
-            confirmButton = { TextButton(onClick = onDismissError) { Text("OK") } },
-            title = { Text("Something went wrong") },
-            text = { Text(it) },
-        )
-    }
+    AppNoticeDialog(error, onDismissError)
 
     Column(modifier = modifier.fillMaxSize()) {
         AppTopBar(title = "Waiting list", onBack = onBack)
