@@ -23,7 +23,11 @@ import androidx.compose.ui.unit.dp
 import com.example.lottcamp.controller.EntrantSearchController
 import com.example.lottcamp.ui.components.AppButton
 import com.example.lottcamp.ui.components.AppButtonVariant
+import com.example.lottcamp.ui.components.AppDateField
 import com.example.lottcamp.ui.components.AppTopBar
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 object EntrantFilterTestTags {
     const val BACK_BUTTON = "filter_back_button"
@@ -53,6 +57,8 @@ fun EntrantCampsiteFilterScreen(
     var maxPriceText by remember(current.maxPricePerNight) {
         mutableStateOf(current.maxPricePerNight?.toString() ?: "")
     }
+    var startDate by remember(current.startDate) { mutableStateOf(current.startDate) }
+    var endDate by remember(current.endDate) { mutableStateOf(current.endDate) }
 
     Column(
         modifier = modifier
@@ -105,6 +111,11 @@ fun EntrantCampsiteFilterScreen(
                     .testTag(EntrantFilterTestTags.MAX_PRICE_INPUT),
             )
 
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppDateField("From", startDate?.toUtcMillis(), { startDate = it.toLocalDate() }, Modifier.weight(1f))
+                AppDateField("To", endDate?.toUtcMillis(), { endDate = it.toLocalDate() }, Modifier.weight(1f))
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -115,6 +126,8 @@ fun EntrantCampsiteFilterScreen(
                         locationText = ""
                         guestsText = ""
                         maxPriceText = ""
+                        startDate = null
+                        endDate = null
                         controller.clearFilters()
                         controller.onBackClick()
                     },
@@ -132,6 +145,8 @@ fun EntrantCampsiteFilterScreen(
                                 locationName = locationText.trim().ifEmpty { null },
                                 minOccupancy = guestsText.trim().toIntOrNull()?.takeIf { it > 0 },
                                 maxPricePerNight = maxPriceText.trim().toDoubleOrNull()?.takeIf { it >= 0.0 },
+                                startDate = startDate,
+                                endDate = endDate,
                             )
                         )
                         controller.onBackClick()
@@ -144,3 +159,7 @@ fun EntrantCampsiteFilterScreen(
         }
     }
 }
+
+private fun LocalDate.toUtcMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+private fun Long.toLocalDate() = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()

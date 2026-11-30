@@ -2,9 +2,14 @@ package com.example.lottcamp.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,7 +24,7 @@ import com.example.lottcamp.ui.theme.LocalAccessibilityController
  * Pill-shaped tag showing a currently applied filter.
  *
  * Used under the search bar to summarize filters such as location, dates and guest count.
- * The tag is only tappable when [onClick] is provided.
+ * The tag is only tappable when [onClick] is provided, and then shows an X to signal it can be removed.
  *
  * @param text Label shown inside the tag.
  * @param modifier Applied to the tag itself.
@@ -32,7 +37,7 @@ fun AppFilterTag(
     onClick: (() -> Unit)? = null,
 ) {
     val buttonScale = LocalAccessibilityController.current.settings.buttonSize.buttonScale
-    Box(
+    Row(
         modifier = modifier
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primary)
@@ -47,12 +52,21 @@ fun AppFilterTag(
                 horizontal = 16.dp * buttonScale.coerceAtMost(1.2f),
                 vertical = 8.dp * buttonScale,
             ),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onPrimary,
         )
+        if (onClick != null) {
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = "Remove filter",
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(16.dp * buttonScale),
+            )
+        }
     }
 }
