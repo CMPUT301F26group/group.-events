@@ -48,6 +48,7 @@ class AdminRepositoryTest {
     @After
     fun tearDown(): Unit = runBlocking {
         entrantRepo.deleteEntrant(entrant.androidId)
+        entrantRepo.deleteEntrant(owner.id)
         ownerRepo.deleteOwner(owner.id)
         campsiteRepo.deleteCampsite(campsite.id)
     }
@@ -70,6 +71,14 @@ class AdminRepositoryTest {
         admin.removeUser(ownerProfile)
         assertNull(campsiteRepo.getCampsiteById(campsite.id))
         assertNull(ownerRepo.getOwnerById(owner.id))
+    }
+
+    @Test
+    fun removeUser_ownerWhoIsAlsoEntrant_removesBothProfiles() = runBlocking {
+        entrantRepo.saveEntrant(entrant.copy(androidId = owner.id))
+        admin.removeUser(admin.getUsers().first { it.id == owner.id })
+        assertNull(ownerRepo.getOwnerById(owner.id))
+        assertNull(entrantRepo.getEntrantByAndroidId(owner.id))
     }
 
     @Test

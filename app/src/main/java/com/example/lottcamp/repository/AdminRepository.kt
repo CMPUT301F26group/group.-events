@@ -154,13 +154,13 @@ open class AdminRepository(
         return CampsiteActivity(countActiveReservations(campsiteId), campsiteLotteries.count { isActive(it) })
     }
 
-    /** Deletes [user]'s profile and the data that belongs to it. Deleting an owner also deletes their campsites. */
+    /**
+     * Deletes [user]'s profile and the data that belongs to it. Deleting an owner also deletes their campsites.
+     * The entrant side is always deleted, since someone who is both is listed only as an owner.
+     */
     open suspend fun removeUser(user: UserProfile) {
-        if (user.role == UserRole.OWNER) {
-            CampsiteOwnerRepository(db).deleteOwner(user.id)
-        } else {
-            EntrantRepository(db).deleteEntrant(user.id)
-        }
+        if (user.role == UserRole.OWNER) CampsiteOwnerRepository(db).deleteOwner(user.id)
+        EntrantRepository(db).deleteEntrant(user.id)
     }
 
     /** Deletes the campsite with [campsiteId]. */
