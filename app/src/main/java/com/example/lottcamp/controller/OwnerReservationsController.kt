@@ -8,7 +8,6 @@ import com.example.lottcamp.data.NotificationDoc
 import com.example.lottcamp.data.ReservationStatus
 import com.example.lottcamp.domain.Reservation
 import com.example.lottcamp.repository.EntrantRepository
-import com.example.lottcamp.repository.NotificationRepository
 import com.example.lottcamp.repository.ReservationRepository
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.CoroutineScope
@@ -41,7 +40,6 @@ class OwnerReservationsController(
     private val owner: OwnerController,
     private val entrants: EntrantRepository,
     private val reservations: ReservationRepository,
-    private val notifications: NotificationRepository,
     private val scope: CoroutineScope,
     private val navigate: (String) -> Unit = {},
 ) {
@@ -103,20 +101,18 @@ class OwnerReservationsController(
             try {
                 withTimeout(15_000) {
                     reservations.updateReservationStatus(row.id, ReservationStatus.REJECTED.name)
-                    notifications.send(
-                        listOf(
-                            NotificationDoc(
-                                title = "Reservation rejected",
-                                senderId = ownerId,
-                                senderName = "Campsite owner",
-                                recipientId = reservation.entrantId,
-                                recipientName = row.name,
-                                message = "Your reservation ${reservationCode(row.id)} at " +
-                                        "${campsiteName(reservation)} was rejected by the owner and refunded.",
-                                sentAt = Timestamp.now(),
-                            )
+                    entrants.notify(reservation.entrantId) { name ->
+                        NotificationDoc(
+                            title = "Reservation rejected",
+                            senderId = ownerId,
+                            senderName = "Campsite owner",
+                            recipientId = reservation.entrantId,
+                            recipientName = name,
+                            message = "Your reservation ${reservationCode(row.id)} at " +
+                                    "${campsiteName(reservation)} was rejected by the owner and refunded.",
+                            sentAt = Timestamp.now(),
                         )
-                    )
+                    }
                 }
                 owner.refresh()
             } catch (e: Exception) {

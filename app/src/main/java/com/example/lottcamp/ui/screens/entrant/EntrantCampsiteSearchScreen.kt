@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import com.example.lottcamp.controller.EntrantSearchController
 import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.repository.ImageRepository
+import com.example.lottcamp.ui.components.AppButton
+import com.example.lottcamp.ui.components.AppButtonVariant
 import com.example.lottcamp.ui.components.AppCampsiteThumbnail
 import com.example.lottcamp.ui.components.AppFilterTag
 import com.example.lottcamp.ui.components.AppHeader
@@ -141,7 +143,7 @@ fun EntrantCampsiteSearchScreen(
                 if (currentFilter.startDate != null && currentFilter.endDate != null) {
                     item {
                         AppFilterTag(
-                            text = "${currentFilter.startDate}-${currentFilter.endDate}",
+                            text = formatStayRange(currentFilter.startDate, currentFilter.endDate),
                             onClick = controller::removeDateRangeFilter,
                             modifier = Modifier.testTag(EntrantSearchTestTags.activeFilterTag("dates")),
                         )
@@ -200,12 +202,28 @@ fun EntrantCampsiteSearchScreen(
                     .weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = if (controller.isLoading) "Loading campsites..." else "No campsites match your search.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag(EntrantSearchTestTags.EMPTY_STATE_TEXT),
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = when {
+                            controller.isLoading -> "Loading campsites..."
+                            hasActiveFilters -> "No campsites match your search and active filters."
+                            else -> "No campsites match your search."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag(EntrantSearchTestTags.EMPTY_STATE_TEXT),
+                    )
+                    if (!controller.isLoading && hasActiveFilters) {
+                        AppButton(
+                            text = "Clear filters",
+                            onClick = controller::clearFilters,
+                            variant = AppButtonVariant.Secondary,
+                        )
+                    }
+                }
             }
         } else {
             LazyColumn(
@@ -221,6 +239,7 @@ fun EntrantCampsiteSearchScreen(
                         rating = campsite.averageRating.toFloat().takeIf { campsite.ratingCount > 0 },
                         price = "\$${campsite.pricePerNight}",
                         priceUnit = "/ Night",
+                        details = "Sleeps ${campsite.maxOccupancy}",
                         onClick = { controller.onCampsiteClick(campsite.id) },
                         image = {
                             AppCampsiteThumbnail(

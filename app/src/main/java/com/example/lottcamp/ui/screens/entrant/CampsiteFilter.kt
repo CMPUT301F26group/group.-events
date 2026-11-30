@@ -31,20 +31,21 @@ data class CampsiteFilter(
             matches = matches.intersect(campsiteRepo.searchCampsitesByMaxPrice(price)).toList()
         }
         locationName?.let { location ->
-            matches = matches.intersect(campsiteRepo.searchCampsitesByLocation(location)).toList()
+            matches = matches.filter { it.locationName.contains(location.trim(), ignoreCase = true) }
         }
         if (startDate != null || endDate != null) {
             val zone = ZoneId.systemDefault()
-            val ids = lotteryRepo.getActiveLotteries()
-                .filter { lottery ->
-                    lottery.stayDates(zone).any { date ->
-                        (startDate == null || !date.isBefore(startDate)) &&
-                            (endDate == null || !date.isAfter(endDate))
-                    }
+            val inRange = { date: LocalDate ->
+                (startDate == null || !date.isBefore(startDate)) && (endDate == null || !date.isAfter(endDate))
+            }
+            val lotteries = lotteryRepo.getActiveLotteries()
+            // Matches dates the owner opened, or open dates of an active lottery the campsite is in
+            matches = matches.filter { campsite ->
+                campsite.availableDates.any(inRange) || lotteries.any { lottery ->
+                    lottery.campsites.any { it.id == campsite.id } &&
+                        lottery.stayDates(zone).any { inRange(it) && campsite.isAvailableOn(it) }
                 }
-                .flatMap { it.campsites.map { campsite -> campsite.id } }
-                .toSet()
-            matches = matches.filter { it.id in ids }
+            }
         }
         return matches
     }

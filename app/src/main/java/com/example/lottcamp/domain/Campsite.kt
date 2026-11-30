@@ -1,5 +1,7 @@
 package com.example.lottcamp.domain
 
+import java.time.LocalDate
+
 /**
  * Domain model representing a Campsite registered by an owner.
  */
@@ -17,8 +19,13 @@ data class Campsite(
     val tags: List<String> = emptyList(),
     val ratingSum: Double = 0.0,
     val ratingCount: Int = 0,
-    val rulesAndPolicy: String = ""
+    val rulesAndPolicy: String = "",
+    /** Days the owner has opened for stays. Empty means every day is open. */
+    val availableDates: Set<LocalDate> = emptySet()
 ) {
+    /** True when the owner has opened [date] for stays. */
+    fun isAvailableOn(date: LocalDate): Boolean = availableDates.isEmpty() || date in availableDates
+
     /** Average rating score out of 5 stars, or 0.0 if unrated. */
     val averageRating: Double
         get() = if (ratingCount > 0) ratingSum / ratingCount else 0.0

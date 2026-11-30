@@ -15,7 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
-import androidx.navigation.compose.NavHost
+import com.example.lottcamp.ui.components.AppNavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -101,7 +101,7 @@ fun AdminNavGraph(
             }
         },
     ) { innerPadding ->
-        NavHost(navController, startDestination = AdminRoutes.HOME, modifier = Modifier.padding(innerPadding)) {
+        AppNavHost(navController, startDestination = AdminRoutes.HOME, modifier = Modifier.padding(innerPadding)) {
             composable(AdminRoutes.HOME) {
                 AdminHomeScreen(
                     controller = remember { AdminHomeController(controller, go) },

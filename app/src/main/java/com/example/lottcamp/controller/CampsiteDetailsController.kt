@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.lottcamp.components.formatDate
 import com.example.lottcamp.domain.Campsite
 import com.example.lottcamp.domain.takenDates
 import com.example.lottcamp.ui.components.QrCode
@@ -56,9 +57,32 @@ class CampsiteDetailsController(
             .map { it.dayOfMonth }
             .toSet()
 
+    /** Days of the shown month the owner opened for stays. */
+    val availableDays: Set<Int>
+        get() = campsite?.availableDates.orEmpty()
+            .filter { it.year == year && it.monthValue == month }
+            .map { it.dayOfMonth }
+            .toSet()
+
     /** "View lottery" when the campsite already has one, otherwise "Create lottery". */
     val lotteryText: String
         get() = if (owner.lotteryFor(campsiteId) != null) "View lottery" else "Create lottery"
+
+    /** The campsite's lotteries other than the current one, newest first, so their waiting lists stay reachable. */
+    val otherLotteries: List<WaitingRow>
+        get() {
+            val current = owner.lotteryFor(campsiteId)
+            return owner.lotteriesFor(campsiteId).filter { it != current }.map {
+                WaitingRow(
+                    id = it.id,
+                    name = "Registration ${formatDate(it.registrationStart.toEpochMilli())}",
+                    subtitle = "Stay ${formatDate(it.bookingStart.toEpochMilli())} – ${formatDate(it.bookingEnd.toEpochMilli())}",
+                    status = "",
+                )
+            }
+        }
+
+    fun onOtherLotteryClick(id: String) = navigate(OwnerRoutes.waitingList(id))
 
     fun onPreviousMonth() {
         if (month == 1) { month = 12; year-- } else month--

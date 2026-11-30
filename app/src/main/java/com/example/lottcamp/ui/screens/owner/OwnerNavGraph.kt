@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +23,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.navigation.compose.NavHost
+import com.example.lottcamp.ui.components.AppNavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -50,6 +51,7 @@ import com.example.lottcamp.repository.MessageRepository
 import com.example.lottcamp.repository.NotificationRepository
 import com.example.lottcamp.repository.ReservationRepository
 import com.example.lottcamp.ui.components.AppBottomNavOwner
+import com.example.lottcamp.ui.components.AppCalendar
 import com.example.lottcamp.ui.components.AppStoredImage
 import com.example.lottcamp.ui.components.MainTab
 import com.example.lottcamp.ui.screens.ProfileRoutes
@@ -148,7 +150,7 @@ fun OwnerNavGraph(
             )
         },
     ) { innerPadding ->
-        NavHost(navController, startDestination = OwnerRoutes.MY_CAMPSITES) {
+        AppNavHost(navController, startDestination = OwnerRoutes.MY_CAMPSITES) {
             composable(OwnerRoutes.MY_CAMPSITES) {
                 val screen = remember { OwnerHomeController(controller, availableRoles, onRoleChange, go) }
                 MyCampsiteScreen(
@@ -167,7 +169,7 @@ fun OwnerNavGraph(
                 val screen = remember {
                     CampsiteFormController(controller, ownerId, imageRepo, appContext, scope, null, back)
                 }
-                CampsiteForm(screen, storedImage, Modifier.padding(innerPadding))
+                CampsiteForm(screen, storedImage, Modifier.padding(innerPadding).consumeWindowInsets(innerPadding))
             }
             composable(OwnerRoutes.CAMPSITE) { entry ->
                 val id = entry.arguments?.getString("id") ?: ""
@@ -188,7 +190,10 @@ fun OwnerNavGraph(
                     year = screen.year,
                     month = screen.month,
                     bookedDays = screen.bookedDays,
+                    availableDays = screen.availableDays,
                     lotteryText = screen.lotteryText,
+                    otherLotteries = screen.otherLotteries,
+                    onOtherLotteryClick = screen::onOtherLotteryClick,
                     onPreviousMonth = screen::onPreviousMonth,
                     onNextMonth = screen::onNextMonth,
                     onDownloadQr = screen::onDownloadQrClick,
@@ -210,7 +215,7 @@ fun OwnerNavGraph(
                 val screen = remember(id) {
                     CampsiteFormController(controller, ownerId, imageRepo, appContext, scope, campsite, back)
                 }
-                CampsiteForm(screen, storedImage, Modifier.padding(innerPadding))
+                CampsiteForm(screen, storedImage, Modifier.padding(innerPadding).consumeWindowInsets(innerPadding))
             }
             composable(OwnerRoutes.CREATE_LOTTERY) { entry ->
                 val id = entry.arguments?.getString("id") ?: ""
@@ -239,7 +244,7 @@ fun OwnerNavGraph(
             composable(OwnerRoutes.WAITING_LIST) { entry ->
                 val id = entry.arguments?.getString("id") ?: ""
                 val screen = remember(id) {
-                    WaitingListController(id, lotteryRepo, entryRepo, entrantRepo, notificationRepo, scope, go, back)
+                    WaitingListController(id, lotteryRepo, entryRepo, entrantRepo, scope, go, back)
                 }
                 LaunchedEffect(id) { screen.refresh() }
                 WaitingListScreen(
@@ -279,7 +284,7 @@ fun OwnerNavGraph(
             composable(OwnerRoutes.RESERVATIONS) {
                 val screen = remember {
                     OwnerReservationsController(
-                        ownerId, controller, entrantRepo, reservationRepo, notificationRepo, scope, go,
+                        ownerId, controller, entrantRepo, reservationRepo, scope, go,
                     )
                 }
                 LaunchedEffect(Unit) { controller.refresh() }
@@ -390,6 +395,18 @@ private fun CampsiteForm(
         availableTags = screen.availableTags,
         selectedTags = screen.selectedTags,
         onTagClick = screen::onTagClick,
+        availabilityCalendar = {
+            AppCalendar(
+                year = screen.displayedYearMonth.year,
+                month = screen.displayedYearMonth.monthValue,
+                selectedDays = screen.availableDaysInMonth,
+                disabledDays = screen.pastDaysInMonth,
+                onPreviousMonth = screen::onPreviousMonth,
+                onNextMonth = screen::onNextMonth,
+                onDayClick = screen::onAvailabilityDayClick,
+                anyDayClickable = true,
+            )
+        },
         onPhotoClick = {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         },

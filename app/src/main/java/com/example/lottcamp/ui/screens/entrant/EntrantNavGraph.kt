@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
+import com.example.lottcamp.ui.components.AppNavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -164,7 +164,7 @@ fun EntrantNavGraph(
             }
         },
     ) { innerPadding ->
-        NavHost(
+        AppNavHost(
             navController = navController,
             startDestination = EntrantRoutes.SEARCH,
             modifier = Modifier.padding(innerPadding),

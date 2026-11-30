@@ -7,17 +7,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.lottcamp.components.formatDate
 import com.example.lottcamp.data.EntryStatus
-import com.example.lottcamp.repository.lotteryResultNotification
-import com.example.lottcamp.domain.Entrant
 import com.example.lottcamp.domain.Lottery
-import com.example.lottcamp.domain.LotteryEntry
 import com.example.lottcamp.repository.EntrantRepository
 import com.example.lottcamp.repository.LotteryEntryRepository
 import com.example.lottcamp.repository.LotteryRepository
-import com.example.lottcamp.repository.NotificationRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 
 /** One entrant on the waiting list. [status] is empty while they are still waiting. */
@@ -34,7 +29,6 @@ class WaitingListController(
     private val lotteries: LotteryRepository,
     private val entries: LotteryEntryRepository,
     private val entrants: EntrantRepository,
-    private val notifications: NotificationRepository,
     private val scope: CoroutineScope,
     private val navigate: (String) -> Unit = {},
     private val back: () -> Unit = {},
@@ -74,10 +68,10 @@ class WaitingListController(
     fun onEditClick() = navigate(OwnerRoutes.editLottery(lotteryId))
 
     private suspend fun load() {
+        lotteries.drawIfDue(lotteryId)
         val loaded = lotteries.getLotteryById(lotteryId) ?: throw IllegalStateException("Lottery not found")
-        var list = entries.getEntriesForLottery(lotteryId)
+        val list = entries.getEntriesForLottery(lotteryId)
         val people = entrants.getByIds(list.map { it.entrantId }).associateBy { it.androidId }
-        list = drawIfDue(loaded, list, people)
 
         lottery = loaded
         rows.clear()
@@ -93,41 +87,6 @@ class WaitingListController(
                 )
             }
         )
-    }
-
-    /**
-     * Draws the winners if registration has closed and nobody has been drawn yet.
-     * Runs on the owner's device, so it only happens once the owner opens this screen.
-     */
-    private suspend fun drawIfDue(
-        lottery: Lottery,
-        list: List<LotteryEntry>,
-        people: Map<String, Entrant>,
-    ): List<LotteryEntry> {
-        val waiting = list.filter { it.status == EntryStatus.WAITING }
-        val alreadyDrawn = list.any { it.status != EntryStatus.WAITING }
-        if (alreadyDrawn || waiting.isEmpty() || Instant.now().isBefore(lottery.registrationEnd)) return list
-
-        val waitingIds = waiting.map { it.id }.toSet()
-        val winnerIds = waiting.shuffled().take(lottery.winnerCount).map { it.id }.toSet()
-        val updated = list.map {
-            if (it.id !in waitingIds) it
-            else it.copy(status = if (it.id in winnerIds) EntryStatus.WON else EntryStatus.LOST)
-        }
-        val drawn = updated.filter { it.id in waitingIds }
-        drawn.forEach { entries.saveEntry(it) }
-
-        // Tell everyone the result, unless they opted out of notifications
-        val names = lottery.campsites.joinToString(", ") { it.name }
-        val docs = drawn
-            .filter { people[it.entrantId]?.notificationsEnabled != false }
-            .map { entry ->
-                lotteryResultNotification(
-                    entry.entrantId, people[entry.entrantId]?.name ?: "", names, entry.status == EntryStatus.WON,
-                )
-            }
-        notifications.send(docs)
-        return updated
     }
 
     private fun statusLabel(status: EntryStatus) = when (status) {

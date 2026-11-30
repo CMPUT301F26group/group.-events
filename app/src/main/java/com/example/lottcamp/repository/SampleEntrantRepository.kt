@@ -276,6 +276,9 @@ open class SampleEntrantRepository : EntrantRepository() {
         return saved.id
     }
 
+    /** Sample data never reaches Firestore, so nothing is sent. */
+    override suspend fun notifyReservation(reservation: Reservation, confirmed: Boolean) = Unit
+
     override suspend fun cancelReservation(reservationId: String) {
         reservations.replaceAll {
             if (it.id == reservationId) it.copy(status = ReservationStatus.CANCELLED) else it
@@ -299,6 +302,8 @@ open class SampleEntrantRepository : EntrantRepository() {
 
     override suspend fun getLottery(lotteryId: String): Lottery? =
         lotteries.firstOrNull { it.id == lotteryId }
+
+    override suspend fun drawDueLotteries() {}
 
     override suspend fun getLotteryEntryCount(lotteryId: String): Int =
         waitingListSizes[lotteryId] ?: entries.count { it.lotteryId == lotteryId }

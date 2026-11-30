@@ -399,8 +399,35 @@ fun PoliciesScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             PolicySection(
-                title = "very cool section to do later",
-                body = "something something blah blah blah no one reads the policies anyway"
+                title = "How the lottery works",
+                body = "Join a campsite's waiting list while registration is open. When registration " +
+                    "closes, winners are drawn at random from everyone still on the waiting list, up to " +
+                    "the number of spots the owner set. Every entrant has an equal chance, no matter " +
+                    "when they joined.",
+            )
+            PolicySection(
+                title = "Waiting lists",
+                body = "An owner may cap how many people can join a waiting list. Once it is full, no " +
+                    "new entrants can join. You can leave a waiting list at any time before the draw.",
+            )
+            PolicySection(
+                title = "If you win",
+                body = "Winners are notified and must reserve their stay before the booking period " +
+                    "starts. If you can't make it, please decline so the spot isn't wasted. Unreserved " +
+                    "wins expire when the booking period begins.",
+            )
+            PolicySection(
+                title = "Fair use",
+                body = "Use one profile per person and keep your details accurate. Owners must list " +
+                    "real campsites with honest descriptions and photos, and reviews should reflect a real " +
+                    "stay. Administrators may remove profiles, campsites, reviews, or images that break " +
+                    "these guidelines.",
+            )
+            PolicySection(
+                title = "Your data and notifications",
+                body = "Your profile is linked to this device and is only used to run lotteries and " +
+                    "bookings. You can turn off notifications or permanently delete your profile from " +
+                    "the Profile screen at any time.",
             )
         }
     }

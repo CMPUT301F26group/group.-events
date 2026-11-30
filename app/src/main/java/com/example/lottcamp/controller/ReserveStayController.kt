@@ -74,11 +74,14 @@ class ReserveStayController(
     private var stayDates: List<LocalDate> = emptyList()
     private var takenNights by mutableStateOf<Set<LocalDate>>(emptySet())
 
-    /** Nights the entrant can still pick: inside the stay window, not past, and not taken. */
+    /** Nights the entrant can still pick: inside the stay window, opened by the owner, not past, and not taken. */
     val allowedDates: Set<LocalDate>
         get() {
             val earliest = today()
-            return stayDates.filter { !it.isBefore(earliest) && it !in takenNights }.toSet()
+            val campsite = selectedCampsite
+            return stayDates.filter {
+                !it.isBefore(earliest) && it !in takenNights && campsite?.isAvailableOn(it) != false
+            }.toSet()
         }
 
     /** Days of [displayedYearMonth] that can be picked. */
@@ -111,7 +114,8 @@ class ReserveStayController(
                 val lottery = data.getLottery(entry.lotteryId)
                     ?: throw IllegalStateException("Lottery not found.")
                 lotteryId = lottery.id
-                stayDates = lottery.stayDates(zoneId)
+                // The last stay date is the final check-out day, not a night that can be booked.
+                stayDates = lottery.stayDates(zoneId).dropLast(1)
                 val loaded = lottery.campsites.map { data.getCampsite(it.id) ?: it }
                 val chosen = loaded.firstOrNull { it.id == selectedCampsite?.id }
                     ?: loaded.firstOrNull()
@@ -119,10 +123,10 @@ class ReserveStayController(
                 loadTakenNights(chosen.id)
                 campsites.clear()
                 campsites.addAll(loaded)
+                selectedCampsite = chosen
                 val first = allowedDates.minOrNull() ?: stayDates.firstOrNull()
                 if (first != null) displayedYearMonth = YearMonth.from(first)
                 guests = guests.coerceIn(1, chosen.maxOccupancy)
-                selectedCampsite = chosen
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

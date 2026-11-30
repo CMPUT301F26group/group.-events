@@ -43,11 +43,14 @@ class OwnerController(
 
     fun latestLottery(): Lottery? = lotteries.maxByOrNull { it.registrationStart }
 
+    /** Every lottery that includes the campsite, newest first. */
+    fun lotteriesFor(campsiteId: String): List<Lottery> =
+        lotteries.filter { lottery -> lottery.campsites.any { it.id == campsiteId } }
+            .sortedByDescending { it.registrationStart }
+
     fun lotteryFor(campsiteId: String): Lottery? {
         val now = Instant.now()
-        return lotteries
-            .filter { lottery -> lottery.campsites.any { it.id == campsiteId } && now.isBefore(lottery.bookingEnd) }
-            .maxByOrNull { it.registrationStart }
+        return lotteriesFor(campsiteId).firstOrNull { now.isBefore(it.bookingEnd) }
     }
 
     fun status(campsite: Campsite): String =
