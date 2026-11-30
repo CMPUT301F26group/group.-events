@@ -23,6 +23,7 @@ import com.example.lottcamp.controller.SentNotification
 import com.example.lottcamp.ui.components.AppButton
 import com.example.lottcamp.ui.components.AppDivider
 import com.example.lottcamp.ui.components.AppListRow
+import com.example.lottcamp.ui.components.AppMutedText
 import com.example.lottcamp.ui.components.AppSectionTitle
 import com.example.lottcamp.ui.components.AppTextField
 import com.example.lottcamp.ui.components.AppTopBar
@@ -88,6 +89,9 @@ fun OwnerNotificationsScreen(
                         )
                     },
                 )
+                if (item.message.isNotBlank()) {
+                    AppMutedText(item.message, Modifier.padding(start = 40.dp, top = 4.dp))
+                }
                 AppDivider(spacing = 8.dp)
             }
         }
@@ -104,7 +108,7 @@ fun OwnerNotificationsScreenPreview() {
             recipientCount = 18,
             sending = false,
             sent = listOf(
-                SentNotification("Lottery reminder", "18 entrants", "Today"),
+                SentNotification("Lottery reminder", "18 entrants", "Today", "Reminder: the lottery closes Apr 20."),
                 SentNotification("Lottery drawn", "5 entrants", "Apr 6"),
             ),
             error = null,

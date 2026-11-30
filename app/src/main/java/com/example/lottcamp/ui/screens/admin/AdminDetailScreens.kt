@@ -59,8 +59,12 @@ fun AdminUserDetailScreen(
         secondaryText = if (isOwner) "View campsites" else "View notification logs",
         onSecondary = if (isOwner) onViewCampsites else onViewNotifications,
         removeText = if (isOwner) "Remove owner" else "Remove profile",
-        confirmTitle = "Remove profile?",
-        confirmMessage = "${user.name}'s profile will be permanently removed. This can't be undone.",
+        confirmTitle = if (isOwner) "Remove owner?" else "Remove profile?",
+        confirmMessage = if (isOwner) {
+            "${user.name}'s profile and all of their campsites will be permanently removed. This can't be undone."
+        } else {
+            "${user.name}'s profile will be permanently removed. This can't be undone."
+        },
         onRemove = {
             controller.removeUser(user)
             onBack()

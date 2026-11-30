@@ -12,6 +12,7 @@ import com.example.lottcamp.ui.components.AppButtonVariant
 import com.example.lottcamp.ui.components.AppDialog
 import com.example.lottcamp.ui.components.AppTextField
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 
 /** Dialog where the owner types the campsite's coordinates. */
 @Composable
@@ -24,13 +25,15 @@ fun MapLocationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // Finish typing in this dialog before it closes, so pending keyboard text can't move to another field
+    val focusManager = LocalFocusManager.current
     AppDialog(
         title = "Map location",
         message = "In Google Maps, long-press your campsite and copy the two numbers shown.",
         dismissText = "Cancel",
-        onDismiss = onDismiss,
+        onDismiss = { focusManager.clearFocus(); onDismiss() },
         confirmText = "Save",
-        onConfirm = onConfirm,
+        onConfirm = { focusManager.clearFocus(); onConfirm() },
         confirmVariant = AppButtonVariant.Primary,
     ) {
         Spacer(Modifier.height(8.dp))

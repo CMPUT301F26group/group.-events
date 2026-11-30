@@ -19,7 +19,7 @@ import java.util.Date
 import java.util.Locale
 
 /** One row of the "Sent notifications" list: a message sent to a group of entrants. */
-data class SentNotification(val title: String, val subtitle: String, val date: String)
+data class SentNotification(val title: String, val subtitle: String, val date: String, val message: String = "")
 
 class OwnerNotificationsController(
     private val ownerId: String,
@@ -101,6 +101,7 @@ class OwnerNotificationsController(
                     title = first.title,
                     subtitle = "$count ${if (count == 1) "entrant" else "entrants"}",
                     date = formatDate(first.sentAt!!.toDate()),
+                    message = first.message,
                 ) to key.second
             }
             .sortedByDescending { it.second }

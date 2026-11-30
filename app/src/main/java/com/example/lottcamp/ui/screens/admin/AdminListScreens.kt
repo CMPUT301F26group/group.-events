@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,10 +32,12 @@ import com.example.lottcamp.controller.AdminController
 import com.example.lottcamp.controller.reservationCode
 import com.example.lottcamp.domain.Campsite
 import com.example.lottcamp.domain.ImageType
+import com.example.lottcamp.domain.Review
 import com.example.lottcamp.domain.UploadedImage
 import com.example.lottcamp.domain.UserProfile
 import com.example.lottcamp.domain.UserRole
 import com.example.lottcamp.ui.components.AppAvatar
+import com.example.lottcamp.ui.components.AppDialog
 import com.example.lottcamp.ui.components.AppImagePlaceholder
 import com.example.lottcamp.ui.components.AppListRow
 import com.example.lottcamp.ui.components.AppMutedText
@@ -272,6 +275,7 @@ fun AdminReviewsScreen(controller: AdminController, campsiteId: String, onBack: 
     val campsite = controller.campsite(campsiteId) ?: return
     val reviews = controller.reviewsFor(campsiteId)
     val rating = controller.averageRating(campsiteId)
+    var pendingRemoval by remember { mutableStateOf<Review?>(null) }
 
     AdminListPage(title = "Reviews & ratings", onBack = onBack) {
         item {
@@ -306,10 +310,24 @@ fun AdminReviewsScreen(controller: AdminController, campsiteId: String, onBack: 
                     text = "Remove review",
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.clickable { controller.removeReview(review) },
+                    modifier = Modifier.clickable { pendingRemoval = review },
                 )
             }
         }
+    }
+
+    pendingRemoval?.let { review ->
+        AppDialog(
+            title = "Remove review?",
+            message = "${review.authorName}'s review and rating will be permanently removed. This can't be undone.",
+            dismissText = "Cancel",
+            onDismiss = { pendingRemoval = null },
+            confirmText = "Remove",
+            onConfirm = {
+                pendingRemoval = null
+                controller.removeReview(review)
+            },
+        )
     }
 }
 
