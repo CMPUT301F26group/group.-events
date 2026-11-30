@@ -56,6 +56,7 @@ fun CampsiteFormScreen(
     availableTags: List<String>,
     selectedTags: Set<String>,
     onTagClick: (String) -> Unit,
+    availabilityCalendar: @Composable () -> Unit,
     onPhotoClick: () -> Unit,
     onMapClick: () -> Unit,
     onBack: () -> Unit,
@@ -169,6 +170,25 @@ fun CampsiteFormScreen(
                 }
             }
 
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = "AVAILABILITY",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Text(
+                text = "Tap the nights your campsite is open. Leave empty to open every night.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            availabilityCalendar()
+
             Spacer(Modifier.height(40.dp))
 
             AppButton(
@@ -206,6 +226,7 @@ fun CampsiteFormScreenPreview() {
             availableTags = listOf("Fire pit", "Cookhouse", "Tennis"),
             selectedTags = setOf("Fire pit", "Cookhouse", "Tennis"),
             onTagClick = {},
+            availabilityCalendar = {},
             onPhotoClick = {},
             onMapClick = {},
             onBack = {},

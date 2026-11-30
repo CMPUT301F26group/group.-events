@@ -73,7 +73,8 @@ fun CampsiteDoc.toDomain(): Campsite = Campsite(
     tags = tags,
     ratingSum = ratingSum,
     ratingCount = ratingCount,
-    rulesAndPolicy = rulesAndPolicy
+    rulesAndPolicy = rulesAndPolicy,
+    availableDates = availableDates.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
 )
 
 fun Campsite.toDoc(): CampsiteDoc = CampsiteDoc(
@@ -90,7 +91,8 @@ fun Campsite.toDoc(): CampsiteDoc = CampsiteDoc(
     tags = tags,
     ratingSum = ratingSum,
     ratingCount = ratingCount,
-    rulesAndPolicy = rulesAndPolicy
+    rulesAndPolicy = rulesAndPolicy,
+    availableDates = availableDates.sorted().map { it.toString() }
 )
 
 // --- Lottery Mapper ---

@@ -52,6 +52,7 @@ fun CampsiteDetailsScreen(
     year: Int,
     month: Int,
     bookedDays: Set<Int>,
+    availableDays: Set<Int>,
     lotteryText: String,
     otherLotteries: List<WaitingRow>,
     onOtherLotteryClick: (String) -> Unit,
@@ -139,7 +140,7 @@ fun CampsiteDetailsScreen(
             Spacer(Modifier.height(16.dp))
 
             Text(
-                text = "BOOKED DATES",
+                text = "AVAILABLE & BOOKED DATES",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -151,6 +152,7 @@ fun CampsiteDetailsScreen(
                 year = year,
                 month = month,
                 bookedDays = bookedDays,
+                availableDays = availableDays,
                 onPreviousMonth = onPreviousMonth,
                 onNextMonth = onNextMonth,
             )
@@ -204,6 +206,7 @@ fun CampsiteDetailsScreenPreview() {
             year = 2027,
             month = 5,
             bookedDays = setOf(8, 9, 22, 23),
+            availableDays = setOf(1, 2, 15, 16, 29, 30),
             lotteryText = "Create lottery",
             otherLotteries = emptyList(),
             onOtherLotteryClick = {},

@@ -16,5 +16,7 @@ data class CampsiteDoc(
     val tags: List<String> = emptyList(),
     val ratingSum: Double = 0.0,
     val ratingCount: Int = 0,
-    val rulesAndPolicy: String = ""
+    val rulesAndPolicy: String = "",
+    /** ISO dates (yyyy-MM-dd) the owner has opened for stays. */
+    val availableDates: List<String> = emptyList()
 )

@@ -74,11 +74,14 @@ class ReserveStayController(
     private var stayDates: List<LocalDate> = emptyList()
     private var takenNights by mutableStateOf<Set<LocalDate>>(emptySet())
 
-    /** Nights the entrant can still pick: inside the stay window, not past, and not taken. */
+    /** Nights the entrant can still pick: inside the stay window, opened by the owner, not past, and not taken. */
     val allowedDates: Set<LocalDate>
         get() {
             val earliest = today()
-            return stayDates.filter { !it.isBefore(earliest) && it !in takenNights }.toSet()
+            val campsite = selectedCampsite
+            return stayDates.filter {
+                !it.isBefore(earliest) && it !in takenNights && campsite?.isAvailableOn(it) != false
+            }.toSet()
         }
 
     /** Days of [displayedYearMonth] that can be picked. */
@@ -119,10 +122,10 @@ class ReserveStayController(
                 loadTakenNights(chosen.id)
                 campsites.clear()
                 campsites.addAll(loaded)
+                selectedCampsite = chosen
                 val first = allowedDates.minOrNull() ?: stayDates.firstOrNull()
                 if (first != null) displayedYearMonth = YearMonth.from(first)
                 guests = guests.coerceIn(1, chosen.maxOccupancy)
-                selectedCampsite = chosen
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

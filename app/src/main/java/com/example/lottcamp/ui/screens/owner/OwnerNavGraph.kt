@@ -50,6 +50,7 @@ import com.example.lottcamp.repository.MessageRepository
 import com.example.lottcamp.repository.NotificationRepository
 import com.example.lottcamp.repository.ReservationRepository
 import com.example.lottcamp.ui.components.AppBottomNavOwner
+import com.example.lottcamp.ui.components.AppCalendar
 import com.example.lottcamp.ui.components.AppStoredImage
 import com.example.lottcamp.ui.components.MainTab
 import com.example.lottcamp.ui.screens.ProfileRoutes
@@ -188,6 +189,7 @@ fun OwnerNavGraph(
                     year = screen.year,
                     month = screen.month,
                     bookedDays = screen.bookedDays,
+                    availableDays = screen.availableDays,
                     lotteryText = screen.lotteryText,
                     otherLotteries = screen.otherLotteries,
                     onOtherLotteryClick = screen::onOtherLotteryClick,
@@ -392,6 +394,18 @@ private fun CampsiteForm(
         availableTags = screen.availableTags,
         selectedTags = screen.selectedTags,
         onTagClick = screen::onTagClick,
+        availabilityCalendar = {
+            AppCalendar(
+                year = screen.displayedYearMonth.year,
+                month = screen.displayedYearMonth.monthValue,
+                selectedDays = screen.availableDaysInMonth,
+                disabledDays = screen.pastDaysInMonth,
+                onPreviousMonth = screen::onPreviousMonth,
+                onNextMonth = screen::onNextMonth,
+                onDayClick = screen::onAvailabilityDayClick,
+                anyDayClickable = true,
+            )
+        },
         onPhotoClick = {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         },

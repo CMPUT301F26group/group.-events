@@ -80,16 +80,20 @@ class EntrantCampsiteDetailsController(
     private val dateToLotteryMap: Map<LocalDate, Lottery>
         get() = buildMap {
             for (lottery in upcomingLotteries) {
-                for (date in lottery.stayDates(zoneId)) {
+                for (date in lottery.openDates()) {
                     put(date, lottery)
                 }
             }
         }
 
+    /** Stay dates of this lottery that the owner opened for [campsite]. */
+    private fun Lottery.openDates(): List<LocalDate> =
+        stayDates(zoneId).filter { campsite?.isAvailableOn(it) != false }
+
     /** Days in [displayedYearMonth] belonging to any upcoming or open lottery. */
     val availableDaysInMonth: Set<Int>
         get() = upcomingLotteries
-            .flatMap { it.stayDates(zoneId) }
+            .flatMap { it.openDates() }
             .filter { YearMonth.from(it) == displayedYearMonth }
             .map { it.dayOfMonth }
             .toSet()
@@ -97,7 +101,7 @@ class EntrantCampsiteDetailsController(
     /** Days in [displayedYearMonth] belonging to [selectedLottery]. */
     val selectedDaysInMonth: Set<Int>
         get() = selectedLottery
-            ?.stayDates(zoneId)
+            ?.openDates()
             ?.filter { YearMonth.from(it) == displayedYearMonth }
             ?.map { it.dayOfMonth }
             ?.toSet()

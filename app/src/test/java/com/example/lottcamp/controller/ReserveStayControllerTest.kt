@@ -79,6 +79,16 @@ class ReserveStayControllerTest {
     }
 
     @Test
+    fun allowedDates_onlyIncludeNightsTheOwnerOpened() {
+        val open = setOf(LocalDate.of(2027, 8, 6), LocalDate.of(2027, 8, 7))
+        data.campsites[0] = campsite.copy(availableDates = open)
+        controller.refresh()
+
+        assertEquals(open, controller.allowedDates)
+        assertEquals(setOf(6, 7), controller.availableDaysInMonth)
+    }
+
+    @Test
     fun reserve_datesTaken_showsErrorAndClearsSelection() {
         pickNights(3, 4)
         data.reservations.add(

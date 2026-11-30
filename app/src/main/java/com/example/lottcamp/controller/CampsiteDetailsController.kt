@@ -57,6 +57,13 @@ class CampsiteDetailsController(
             .map { it.dayOfMonth }
             .toSet()
 
+    /** Days of the shown month the owner opened for stays. */
+    val availableDays: Set<Int>
+        get() = campsite?.availableDates.orEmpty()
+            .filter { it.year == year && it.monthValue == month }
+            .map { it.dayOfMonth }
+            .toSet()
+
     /** "View lottery" when the campsite already has one, otherwise "Create lottery". */
     val lotteryText: String
         get() = if (owner.lotteryFor(campsiteId) != null) "View lottery" else "Create lottery"

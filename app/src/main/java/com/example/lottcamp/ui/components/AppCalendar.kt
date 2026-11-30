@@ -44,6 +44,7 @@ import java.util.Calendar
  * @param selectedDays Days of the month belonging to the currently selected lottery.
  * @param disabledDays Days of the month that are unavailable (muted, struck through, not tappable).
  * @param onDayClick Invoked when an interactive day is tapped.
+ * @param anyDayClickable When true, every day that isn't disabled can be tapped, not just available or selected ones.
  */
 @Composable
 fun AppCalendar(
@@ -57,6 +58,7 @@ fun AppCalendar(
     selectedDays: Set<Int> = emptySet(),
     disabledDays: Set<Int> = emptySet(),
     onDayClick: ((Int) -> Unit)? = null,
+    anyDayClickable: Boolean = false,
 ) {
     val first = remember(year, month) {
         Calendar.getInstance().apply { clear(); set(year, month - 1, 1) }
@@ -110,7 +112,7 @@ fun AppCalendar(
                     val isAvailable = inMonth && !isPrimary && day in availableDays
                     val isDisabled = inMonth && !isPrimary && day in disabledDays
                     val isInteractive = inMonth && !isDisabled && onDayClick != null &&
-                            (day in availableDays || day in selectedDays)
+                            (anyDayClickable || day in availableDays || day in selectedDays)
 
                     val bgColor = when {
                         isPrimary -> MaterialTheme.colorScheme.primary
