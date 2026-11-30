@@ -18,7 +18,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Reservation data ready to render in the active or past tab. */
+/** Reservation data ready to render in the active, past or cancelled tab. */
 data class BookingCard(
     val reservationId: String,
     val campsiteId: String,
@@ -27,6 +27,7 @@ data class BookingCard(
     val checkIn: LocalDate,
     val checkOut: LocalDate,
     val hasReview: Boolean = false,
+    val status: ReservationStatus = ReservationStatus.ACTIVE,
 )
 
 /** Lottery entry data ready to render in the waiting lists tab. */
@@ -46,7 +47,7 @@ data class WonLotteryCard(
 
 /**
  * Controller for the entrant bookings screen, managing active reservations, past stays,
- * waiting list entries, and confirmation dialogs.
+ * cancelled or rejected reservations, waiting list entries, and confirmation dialogs.
  *
  * @param entrantId Current entrant identifier (device Android ID or test ID).
  * @param scope Coroutine scope used for repository operations.
@@ -63,6 +64,7 @@ class EntrantBookingsController(
 
     val activeBookings = mutableStateListOf<BookingCard>()
     val pastBookings = mutableStateListOf<BookingCard>()
+    val cancelledBookings = mutableStateListOf<BookingCard>()
     val waitingLists = mutableStateListOf<WaitingListCard>()
     val wonLotteries = mutableStateListOf<WonLotteryCard>()
 
@@ -122,6 +124,7 @@ class EntrantBookingsController(
                             checkIn = checkIn,
                             checkOut = checkOut,
                             hasReview = campsiteId in reviewedCampsiteIds,
+                            status = status,
                         )
                     }
 
@@ -132,6 +135,13 @@ class EntrantBookingsController(
 
                     pastBookings.clear()
                     pastBookings.addAll(past.map { it.toCard() })
+
+                    cancelledBookings.clear()
+                    cancelledBookings.addAll(
+                        reservations.filter {
+                            it.status == ReservationStatus.CANCELLED || it.status == ReservationStatus.REJECTED
+                        }.map { it.toCard() }
+                    )
 
                     val entries = data.getLotteryEntries(entrantId)
                     Log.d(TAG, "controller#$instanceId loaded ${entries.size} lottery entries")
@@ -168,7 +178,7 @@ class EntrantBookingsController(
 
                     wonLotteries.clear()
                     wonLotteries.addAll(wonCards)
-                    Log.d(TAG, "controller#$instanceId populated lists: active=${activeBookings.size}, past=${pastBookings.size}, waiting=${waitingLists.size}")
+                    Log.d(TAG, "controller#$instanceId populated lists: active=${activeBookings.size}, past=${pastBookings.size}, cancelled=${cancelledBookings.size}, waiting=${waitingLists.size}")
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "controller#$instanceId refresh() failed", e)

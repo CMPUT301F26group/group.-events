@@ -53,7 +53,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Entrant bookings screen displaying active reservations, past stays, and waiting lists
+ * Entrant bookings screen displaying active reservations, past stays, cancelled or rejected
+ * reservations, and waiting lists
  * backed by [EntrantBookingsController].
  *
  * @param controller Controller owning bookings, waiting lists, and confirmation actions.
@@ -67,6 +68,7 @@ fun EntrantBookingsScreen(
     BookingsContent(
         activeBookings = controller.activeBookings,
         pastBookings = controller.pastBookings,
+        cancelledBookings = controller.cancelledBookings,
         waitingLists = controller.waitingLists,
         wonLotteries = controller.wonLotteries,
         isLoading = controller.isLoading,
@@ -105,17 +107,19 @@ fun EntrantBookingsScreen(
 }
 
 /**
- * Stateless bookings layout with the Active, Past and Waiting lists tabs.
+ * Stateless bookings layout with the Active, Past, Cancelled and Waiting lists tabs.
  *
  * @param activeBookings Confirmed reservations that have not ended yet.
  * @param pastBookings Completed or ended reservations.
+ * @param cancelledBookings Reservations cancelled by the entrant or rejected by the owner.
  * @param waitingLists Lotteries the entrant is currently waiting on.
  * @param wonLotteries Lotteries the entrant won that can still be reserved.
  * @param modifier Applied to the whole screen.
  * @param isLoading Whether the booking data is still loading.
- * @param initialTab Tab selected when the screen first appears: 0 Active, 1 Past, 2 Waiting lists.
+ * @param initialTab Tab selected when the screen first appears: 0 Active, 1 Past, 2 Cancelled,
+ *   3 Waiting lists.
  * @param onCancelBooking Invoked by a "Cancel" button.
- * @param onViewBooking Invoked by a "View" button on an active or past booking.
+ * @param onViewBooking Invoked by a "View" button on a booking.
  * @param onRateCampsite Invoked by a "Rate campsite" or "Edit review" button.
  * @param onLeaveWaitingList Invoked by a "Leave waiting list" button.
  * @param onChooseDates Invoked by a "Choose dates" button on a won lottery.
@@ -126,6 +130,7 @@ private fun BookingsContent(
     pastBookings: List<BookingCard>,
     waitingLists: List<WaitingListCard>,
     modifier: Modifier = Modifier,
+    cancelledBookings: List<BookingCard> = emptyList(),
     wonLotteries: List<WonLotteryCard> = emptyList(),
     isLoading: Boolean = false,
     initialTab: Int = 0,
@@ -135,7 +140,7 @@ private fun BookingsContent(
     onLeaveWaitingList: (WaitingListCard) -> Unit = {},
     onChooseDates: (WonLotteryCard) -> Unit = {},
 ) {
-    val tabs = listOf("Active", "Past", "Waiting lists")
+    val tabs = listOf("Active", "Past", "Cancelled", "Waiting lists")
     var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
 
     Column(
@@ -189,6 +194,14 @@ private fun BookingsContent(
                     onAction = onRateCampsite,
                     onView = onViewBooking,
                 )
+                2 -> BookingList(
+                    bookings = cancelledBookings,
+                    emptyText = "No cancelled bookings",
+                    actionText = { null },
+                    modifier = Modifier.weight(1f),
+                    onAction = {},
+                    onView = onViewBooking,
+                )
                 else -> WaitingList(
                     waitingLists = waitingLists,
                     wonLotteries = wonLotteries,
@@ -205,7 +218,7 @@ private fun BookingsContent(
 private fun BookingList(
     bookings: List<BookingCard>,
     emptyText: String,
-    actionText: (BookingCard) -> String,
+    actionText: (BookingCard) -> String?,
     modifier: Modifier = Modifier,
     isPast: Boolean = false,
     onAction: (BookingCard) -> Unit,
@@ -226,10 +239,11 @@ private fun BookingList(
         items(bookings, key = { it.reservationId }) { booking ->
             BookingCardItem(
                 booking = booking,
-                status = if (isPast) {
-                    "Completed"
-                } else {
-                    "Confirmed · ${booking.reservationId}"
+                status = when {
+                    booking.status == ReservationStatus.CANCELLED -> "Cancelled · ${booking.reservationId}"
+                    booking.status == ReservationStatus.REJECTED -> "Rejected by owner · ${booking.reservationId}"
+                    isPast -> "Completed"
+                    else -> "Confirmed · ${booking.reservationId}"
                 },
                 actionText = actionText(booking),
                 onAction = { onAction(booking) },
@@ -243,7 +257,7 @@ private fun BookingList(
 private fun BookingCardItem(
     booking: BookingCard,
     status: String,
-    actionText: String,
+    actionText: String?,
     onAction: () -> Unit,
     onView: () -> Unit,
 ) {
@@ -291,12 +305,14 @@ private fun BookingCardItem(
                     onClick = onView,
                     modifier = Modifier.weight(1f),
                 )
-                AppButton(
-                    text = actionText,
-                    onClick = onAction,
-                    modifier = Modifier.weight(1f),
-                    variant = AppButtonVariant.Secondary,
-                )
+                if (actionText != null) {
+                    AppButton(
+                        text = actionText,
+                        onClick = onAction,
+                        modifier = Modifier.weight(1f),
+                        variant = AppButtonVariant.Secondary,
+                    )
+                }
             }
         }
     }
@@ -455,7 +471,7 @@ private fun BookingsPastPreview() = BookingsPreview(initialTab = 1)
 
 @Preview(showBackground = true, heightDp = 900, name = "Bookings - Waiting lists")
 @Composable
-private fun BookingsWaitingPreview() = BookingsPreview(initialTab = 2)
+private fun BookingsWaitingPreview() = BookingsPreview(initialTab = 3)
 
 @Composable
 private fun BookingsPreview(initialTab: Int) {
