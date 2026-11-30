@@ -31,7 +31,7 @@ data class CampsiteFilter(
             matches = matches.intersect(campsiteRepo.searchCampsitesByMaxPrice(price)).toList()
         }
         locationName?.let { location ->
-            matches = matches.intersect(campsiteRepo.searchCampsitesByLocation(location)).toList()
+            matches = matches.filter { it.locationName.contains(location.trim(), ignoreCase = true) }
         }
         if (startDate != null || endDate != null) {
             val zone = ZoneId.systemDefault()
