@@ -189,6 +189,8 @@ fun OwnerNavGraph(
                     month = screen.month,
                     bookedDays = screen.bookedDays,
                     lotteryText = screen.lotteryText,
+                    otherLotteries = screen.otherLotteries,
+                    onOtherLotteryClick = screen::onOtherLotteryClick,
                     onPreviousMonth = screen::onPreviousMonth,
                     onNextMonth = screen::onNextMonth,
                     onDownloadQr = screen::onDownloadQrClick,

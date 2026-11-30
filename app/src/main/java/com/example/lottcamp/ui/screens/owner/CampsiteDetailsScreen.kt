@@ -34,7 +34,9 @@ import com.example.lottcamp.ui.components.AppButton
 import com.example.lottcamp.ui.components.AppButtonVariant
 import com.example.lottcamp.ui.components.AppCalendar
 import com.example.lottcamp.ui.components.AppDivider
+import com.example.lottcamp.controller.WaitingRow
 import com.example.lottcamp.ui.components.AppInfoRow
+import com.example.lottcamp.ui.components.AppListRow
 import com.example.lottcamp.ui.components.AppMapBox
 import com.example.lottcamp.ui.components.AppPhotoBox
 import com.example.lottcamp.ui.components.AppTopBar
@@ -51,6 +53,8 @@ fun CampsiteDetailsScreen(
     month: Int,
     bookedDays: Set<Int>,
     lotteryText: String,
+    otherLotteries: List<WaitingRow>,
+    onOtherLotteryClick: (String) -> Unit,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onDownloadQr: () -> Unit,
@@ -169,6 +173,20 @@ fun CampsiteDetailsScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+
+            if (otherLotteries.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = "OTHER LOTTERIES",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                otherLotteries.forEach { lottery ->
+                    AppDivider(spacing = 8.dp)
+                    AppListRow(lottery.name, lottery.subtitle, { onOtherLotteryClick(lottery.id) }) {}
+                }
+            }
         }
     }
 }
@@ -187,6 +205,8 @@ fun CampsiteDetailsScreenPreview() {
             month = 5,
             bookedDays = setOf(8, 9, 22, 23),
             lotteryText = "Create lottery",
+            otherLotteries = emptyList(),
+            onOtherLotteryClick = {},
             onPreviousMonth = {},
             onNextMonth = {},
             onDownloadQr = {},
