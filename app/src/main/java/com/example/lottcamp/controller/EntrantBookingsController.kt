@@ -92,6 +92,14 @@ class EntrantBookingsController(
             error = null
             Log.d(TAG, "controller#$instanceId coroutine started, isLoading=$isLoading on thread=${Thread.currentThread().name}")
             try {
+                // Draw closed lotteries first so a new win shows up right away
+                try {
+                    data.drawDueLotteries()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "controller#$instanceId couldn't draw lotteries", e)
+                }
                 withTimeout(10_000L.milliseconds) {
                     val campsites = data.getCampsites().associateBy { it.id }
                     Log.d(TAG, "controller#$instanceId loaded ${campsites.size} campsites")

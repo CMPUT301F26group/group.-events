@@ -34,9 +34,11 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import com.example.lottcamp.controller.RegistrationController
 import com.example.lottcamp.controller.RetainedControllers
 import com.example.lottcamp.domain.UserRole
+import com.example.lottcamp.repository.LotteryRepository
 import com.example.lottcamp.repository.NotificationRepository
 import com.example.lottcamp.ui.screens.RegistrationScreen
 import com.example.lottcamp.ui.screens.admin.AdminNavGraph
@@ -47,6 +49,7 @@ import com.example.lottcamp.ui.theme.LottCampTheme
 import com.example.lottcamp.ui.theme.loadAccessibilitySettings
 import com.example.lottcamp.ui.theme.saveAccessibilitySettings
 import com.google.firebase.firestore.ListenerRegistration
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var notificationListener: ListenerRegistration? = null
@@ -57,6 +60,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         showNotifications(Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID))
+        // Any device can draw closed lotteries, so results don't wait for the owner (US 02.05.01)
+        lifecycleScope.launch { runCatching { LotteryRepository().drawDueLotteries() } }
         setContent {
             val accessibilityController = remember {
                 AccessibilityController(

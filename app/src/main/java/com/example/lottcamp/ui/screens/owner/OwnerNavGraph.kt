@@ -239,7 +239,7 @@ fun OwnerNavGraph(
             composable(OwnerRoutes.WAITING_LIST) { entry ->
                 val id = entry.arguments?.getString("id") ?: ""
                 val screen = remember(id) {
-                    WaitingListController(id, lotteryRepo, entryRepo, entrantRepo, notificationRepo, scope, go, back)
+                    WaitingListController(id, lotteryRepo, entryRepo, entrantRepo, scope, go, back)
                 }
                 LaunchedEffect(id) { screen.refresh() }
                 WaitingListScreen(

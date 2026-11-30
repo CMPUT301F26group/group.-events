@@ -240,6 +240,9 @@ open class EntrantRepository(
     open suspend fun getLottery(lotteryId: String): Lottery? =
         lotteryRepo.getLotteryById(lotteryId)
 
+    /** Draws every lottery whose registration has closed and that hasn't been drawn yet. */
+    open suspend fun drawDueLotteries() = lotteryRepo.drawDueLotteries()
+
     /** Number of entrants waiting on the lottery with [lotteryId]. */
     open suspend fun getLotteryEntryCount(lotteryId: String): Int =
         lotteryEntryRepo.getEntriesForLottery(lotteryId).size

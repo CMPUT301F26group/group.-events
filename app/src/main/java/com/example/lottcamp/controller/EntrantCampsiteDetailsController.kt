@@ -127,6 +127,7 @@ class EntrantCampsiteDetailsController(
 
     /** Loads campsite information, upcoming lotteries, and the entrant's entries. */
     fun refresh() {
+        scope.launch { runCatching { lotteryRepo.drawDueLotteries() } }
         scope.launch {
             try {
                 campsite = campsiteRepo.getCampsiteById(campsiteId)
