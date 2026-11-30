@@ -283,7 +283,7 @@ fun OwnerNavGraph(
             composable(OwnerRoutes.RESERVATIONS) {
                 val screen = remember {
                     OwnerReservationsController(
-                        ownerId, controller, entrantRepo, reservationRepo, notificationRepo, scope, go,
+                        ownerId, controller, entrantRepo, reservationRepo, scope, go,
                     )
                 }
                 LaunchedEffect(Unit) { controller.refresh() }

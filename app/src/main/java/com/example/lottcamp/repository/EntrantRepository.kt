@@ -202,7 +202,7 @@ open class EntrantRepository(
     }
 
     /** Sends the notification [build] makes from the entrant's name, unless they turned notifications off. */
-    private suspend fun notify(entrantId: String, build: (String) -> NotificationDoc) {
+    suspend fun notify(entrantId: String, build: (String) -> NotificationDoc) {
         val person = getEntrantByAndroidId(entrantId)
         if (person?.notificationsEnabled != false) {
             NotificationRepository(db).send(listOf(build(person?.name ?: "")))
