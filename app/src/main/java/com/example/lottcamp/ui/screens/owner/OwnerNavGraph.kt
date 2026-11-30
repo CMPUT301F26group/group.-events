@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.navigation.compose.NavHost
+import com.example.lottcamp.ui.components.AppNavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -150,7 +150,7 @@ fun OwnerNavGraph(
             )
         },
     ) { innerPadding ->
-        NavHost(navController, startDestination = OwnerRoutes.MY_CAMPSITES) {
+        AppNavHost(navController, startDestination = OwnerRoutes.MY_CAMPSITES) {
             composable(OwnerRoutes.MY_CAMPSITES) {
                 val screen = remember { OwnerHomeController(controller, availableRoles, onRoleChange, go) }
                 MyCampsiteScreen(

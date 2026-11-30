@@ -180,21 +180,6 @@ fun CampsiteFormScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            Text(
-                text = "AVAILABILITY",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Text(
-                text = "Tap the nights your campsite is open. Leave empty to open every night.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(Modifier.height(8.dp))
-
             availabilityCalendar()
 
             Spacer(Modifier.height(40.dp))
