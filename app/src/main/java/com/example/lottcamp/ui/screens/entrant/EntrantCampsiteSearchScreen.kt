@@ -221,6 +221,7 @@ fun EntrantCampsiteSearchScreen(
                         rating = campsite.averageRating.toFloat().takeIf { campsite.ratingCount > 0 },
                         price = "\$${campsite.pricePerNight}",
                         priceUnit = "/ Night",
+                        details = "Sleeps ${campsite.maxOccupancy}",
                         onClick = { controller.onCampsiteClick(campsite.id) },
                         image = {
                             AppCampsiteThumbnail(

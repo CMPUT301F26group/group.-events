@@ -51,6 +51,7 @@ fun AppListingCard(
     price: String,
     modifier: Modifier = Modifier,
     priceUnit: String = "",
+    details: String? = null,
     onClick: (() -> Unit)? = null,
     image: @Composable () -> Unit = {},
 ) {
@@ -105,6 +106,14 @@ fun AppListingCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+
+                details?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
                 Spacer(Modifier.height(8.dp))
 
