@@ -40,6 +40,17 @@ class NotificationRepository(
         }
 }
 
+/** System notification telling [recipientId] their reservation at [campsiteName] was confirmed or cancelled. */
+fun reservationNotification(recipientId: String, recipientName: String, campsiteName: String, confirmed: Boolean) =
+    NotificationDoc(
+        title = if (confirmed) "Reservation confirmed" else "Reservation cancelled",
+        senderName = "System",
+        recipientId = recipientId,
+        recipientName = recipientName,
+        message = "Your reservation at $campsiteName was ${if (confirmed) "confirmed" else "cancelled"}.",
+        sentAt = Timestamp.now(),
+    )
+
 /** System notification telling [recipientId] whether they won the lottery for [campsiteNames]. */
 fun lotteryResultNotification(recipientId: String, recipientName: String, campsiteNames: String, won: Boolean) =
     NotificationDoc(

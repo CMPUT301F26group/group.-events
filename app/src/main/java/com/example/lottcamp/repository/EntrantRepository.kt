@@ -2,6 +2,7 @@ package com.example.lottcamp.repository
 
 import com.example.lottcamp.data.EntrantDoc
 import com.example.lottcamp.data.EntryStatus
+import com.example.lottcamp.data.NotificationDoc
 import com.example.lottcamp.data.ReservationStatus
 import com.example.lottcamp.data.ReviewDoc
 import com.example.lottcamp.domain.Campsite
@@ -190,7 +191,22 @@ open class EntrantRepository(
             reservation.copy(entrantId = entry.entrantId, lotteryId = entry.lotteryId)
         )
         saveLotteryEntry(entry.book())
+        notifyReservation(reservation.copy(entrantId = entry.entrantId), confirmed = true)
         return id
+    }
+
+    /** Tells the reservation's entrant it was confirmed or cancelled, unless they turned notifications off. */
+    protected open suspend fun notifyReservation(reservation: Reservation, confirmed: Boolean) {
+        val name = getCampsite(reservation.campsiteId)?.name ?: "your campsite"
+        notify(reservation.entrantId) { reservationNotification(reservation.entrantId, it, name, confirmed) }
+    }
+
+    /** Sends the notification [build] makes from the entrant's name, unless they turned notifications off. */
+    private suspend fun notify(entrantId: String, build: (String) -> NotificationDoc) {
+        val person = getEntrantByAndroidId(entrantId)
+        if (person?.notificationsEnabled != false) {
+            NotificationRepository(db).send(listOf(build(person?.name ?: "")))
+        }
     }
 
     /** Stores [reservation], returning its id (a new one when it has none). */
@@ -200,6 +216,7 @@ open class EntrantRepository(
     /** Marks the reservation with [reservationId] as cancelled. */
     open suspend fun cancelReservation(reservationId: String) {
         reservationRepo.updateReservationStatus(reservationId, ReservationStatus.CANCELLED.name)
+        getReservation(reservationId)?.let { notifyReservation(it, confirmed = false) }
     }
 
     // --- Waiting lists ---
@@ -224,11 +241,8 @@ open class EntrantRepository(
         val next = lotteryEntryRepo.getEntriesForLottery(entry.lotteryId)
             .filter { it.status == EntryStatus.LOST }.randomOrNull() ?: return
         saveLotteryEntry(next.copy(status = EntryStatus.WON))
-        val person = getEntrantByAndroidId(next.entrantId)
-        if (person?.notificationsEnabled != false) {
-            val names = lottery.campsites.joinToString(", ") { it.name }
-            NotificationRepository(db).send(listOf(lotteryResultNotification(next.entrantId, person?.name ?: "", names, true)))
-        }
+        val names = lottery.campsites.joinToString(", ") { it.name }
+        notify(next.entrantId) { lotteryResultNotification(next.entrantId, it, names, true) }
     }
 
     /** Stores [entry] over the existing entry with the same id. */
