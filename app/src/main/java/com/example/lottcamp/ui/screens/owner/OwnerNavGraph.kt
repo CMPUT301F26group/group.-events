@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -168,7 +169,7 @@ fun OwnerNavGraph(
                 val screen = remember {
                     CampsiteFormController(controller, ownerId, imageRepo, appContext, scope, null, back)
                 }
-                CampsiteForm(screen, storedImage, Modifier.padding(innerPadding))
+                CampsiteForm(screen, storedImage, Modifier.padding(innerPadding).consumeWindowInsets(innerPadding))
             }
             composable(OwnerRoutes.CAMPSITE) { entry ->
                 val id = entry.arguments?.getString("id") ?: ""
@@ -214,7 +215,7 @@ fun OwnerNavGraph(
                 val screen = remember(id) {
                     CampsiteFormController(controller, ownerId, imageRepo, appContext, scope, campsite, back)
                 }
-                CampsiteForm(screen, storedImage, Modifier.padding(innerPadding))
+                CampsiteForm(screen, storedImage, Modifier.padding(innerPadding).consumeWindowInsets(innerPadding))
             }
             composable(OwnerRoutes.CREATE_LOTTERY) { entry ->
                 val id = entry.arguments?.getString("id") ?: ""
