@@ -14,7 +14,7 @@ class OwnerHomeController(
     val campsites: List<Campsite> get() = owner.campsites
 
     /** "Hinton, AB · Lottery open" */
-    fun subtitle(campsite: Campsite) = "${campsite.locationName} · ${owner.status(campsite)}"
+    fun subtitle(campsite: Campsite) = "${campsite.locationName.ifBlank { "No location" }} · ${owner.status(campsite)}"
 
     fun onRoleSelected(role: UserRole) {
         if (role != this.role) onRoleChange(role)

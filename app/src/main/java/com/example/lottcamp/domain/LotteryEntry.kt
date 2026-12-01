@@ -12,7 +12,9 @@ data class LotteryEntry(
     val lotteryId: String,
     val entrantId: String,
     val status: EntryStatus = EntryStatus.WAITING,
-    val joinedAt: Instant = Instant.now()
+    val joinedAt: Instant = Instant.now(),
+    /** Nights the entrant picked when joining, pre-selected if they win. */
+    val stay: StaySelection = StaySelection()
 ) {
     /** Transitions state when entrant declines a win. */
     fun decline(): LotteryEntry {

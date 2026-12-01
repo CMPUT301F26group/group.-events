@@ -10,6 +10,7 @@ import com.example.lottcamp.domain.Campsite
 import com.example.lottcamp.domain.Entrant
 import com.example.lottcamp.domain.Lottery
 import com.example.lottcamp.domain.LotteryEntry
+import com.example.lottcamp.domain.StaySelection
 import com.example.lottcamp.repository.CampsiteRepository
 import com.example.lottcamp.repository.EntrantRepository
 import com.example.lottcamp.repository.ImageRepository
@@ -62,6 +63,10 @@ class EntrantCampsiteDetailsController(
     var selectedLottery by mutableStateOf<Lottery?>(null)
         private set
 
+    /** Nights picked inside [selectedLottery], saved with the entry on joining. */
+    var selection by mutableStateOf(StaySelection())
+        private set
+
     var selectedWaitlistCount by mutableIntStateOf(0)
         private set
 
@@ -86,8 +91,8 @@ class EntrantCampsiteDetailsController(
             }
         }
 
-    /** Stay dates of this lottery that the owner opened. */
-    private fun Lottery.openDates(): List<LocalDate> = stayDates(zoneId).filter(::isAvailableOn)
+    /** Nights of this lottery that the owner opened. The last stay date is the check-out morning. */
+    private fun Lottery.openDates(): List<LocalDate> = stayDates(zoneId).dropLast(1).filter(::isAvailableOn)
 
     /** Days in [displayedYearMonth] belonging to any upcoming or open lottery. */
     val availableDaysInMonth: Set<Int>
@@ -97,14 +102,9 @@ class EntrantCampsiteDetailsController(
             .map { it.dayOfMonth }
             .toSet()
 
-    /** Days in [displayedYearMonth] belonging to [selectedLottery]. */
+    /** Days in [displayedYearMonth] the entrant has picked. */
     val selectedDaysInMonth: Set<Int>
-        get() = selectedLottery
-            ?.openDates()
-            ?.filter { YearMonth.from(it) == displayedYearMonth }
-            ?.map { it.dayOfMonth }
-            ?.toSet()
-            ?: emptySet()
+        get() = selection.nightsList().toSet().daysIn(displayedYearMonth)
 
     /** True when the entrant already has a waiting or winning entry for [selectedLottery]. */
     val alreadyJoinedSelected: Boolean
@@ -165,16 +165,14 @@ class EntrantCampsiteDetailsController(
         displayedYearMonth = displayedYearMonth.plusMonths(1)
     }
 
-    /** Toggles selection of the lottery covering [day] in [displayedYearMonth]. */
+    /** Picks nights like the reserve screen, starting over when [day] is in a different lottery. */
     fun onDayClick(day: Int) {
         val clickedDate = displayedYearMonth.atDay(day)
         val matchedLottery = dateToLotteryMap[clickedDate] ?: return
         statusMessage = null
-        selectedLottery = if (selectedLottery?.id == matchedLottery.id) {
-            null
-        } else {
-            matchedLottery
-        }
+        val current = if (selectedLottery?.id == matchedLottery.id) selection else StaySelection()
+        selection = current.tap(clickedDate, matchedLottery.openDates().toSet())
+        selectedLottery = matchedLottery.takeIf { selection.isComplete }
         refreshWaitlistCount()
     }
 
@@ -200,7 +198,7 @@ class EntrantCampsiteDetailsController(
                 val newEntry = latestLottery.createEntry(
                     entrant = entrant,
                     currentWaitlistSize = currentCount
-                )
+                ).copy(stay = selection)
                 val savedId = lotteryEntryRepo.saveEntry(newEntry)
 
                 entrantEntries.add(newEntry.copy(id = savedId))
