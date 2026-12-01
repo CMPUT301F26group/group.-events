@@ -127,7 +127,7 @@ fun LotteryEntryDoc.toDomain(): LotteryEntry = LotteryEntry(
     entrantId = entrantId,
     status = try { EntryStatus.valueOf(status) } catch (e: Exception) { EntryStatus.WAITING },
     joinedAt = joinedAt.toInstant() ?: Instant.now(),
-    stay = StaySelection(firstNight?.let(LocalDate::parse), lastNight?.let(LocalDate::parse))
+    nights = nights.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
 )
 
 fun LotteryEntry.toDoc(): LotteryEntryDoc = LotteryEntryDoc(
@@ -136,8 +136,7 @@ fun LotteryEntry.toDoc(): LotteryEntryDoc = LotteryEntryDoc(
     entrantId = entrantId,
     status = status.name,
     joinedAt = joinedAt.toTimestamp() ?: Timestamp.now(),
-    firstNight = stay.firstNight?.toString(),
-    lastNight = stay.lastNight?.toString()
+    nights = nights.sorted().map { it.toString() }
 )
 
 // --- Reservation Mapper ---

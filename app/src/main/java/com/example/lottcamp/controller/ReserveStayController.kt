@@ -121,7 +121,9 @@ class ReserveStayController(
                 campsites.clear()
                 campsites.addAll(loaded)
                 selectedCampsite = chosen
-                if (entry.stay.isComplete && entry.stay.nightsList().all { it in allowedDates }) selection = entry.stay
+                // Start with the nights picked when joining, if they're one unbroken stay that's still free
+                val picked = StaySelection(entry.nights.minOrNull(), entry.nights.maxOrNull())
+                if (picked.nightsList() == entry.nights.sorted() && picked.nightsList().all { it in allowedDates }) selection = picked
                 val first = selection.firstNight ?: allowedDates.minOrNull() ?: stayDates.firstOrNull()
                 if (first != null) displayedYearMonth = YearMonth.from(first)
                 guests = guests.coerceIn(1, chosen.maxOccupancy)
