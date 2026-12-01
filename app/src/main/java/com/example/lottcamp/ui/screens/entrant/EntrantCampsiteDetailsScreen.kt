@@ -32,6 +32,7 @@ import com.example.lottcamp.controller.EntrantCampsiteDetailsController
 import com.example.lottcamp.ui.components.AppButton
 import com.example.lottcamp.ui.components.AppButtonVariant
 import com.example.lottcamp.ui.components.AppCalendar
+import com.example.lottcamp.ui.components.AppChipRow
 import com.example.lottcamp.ui.components.AppRatingBar
 import com.example.lottcamp.ui.components.AppStoredImage
 import com.example.lottcamp.ui.components.AppTopBar
@@ -162,6 +163,18 @@ fun EntrantCampsiteDetailsScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        // One chip per lottery, only when there's a choice to make
+                        if (controller.upcomingLotteries.size > 1) {
+                            AppChipRow(
+                                labels = controller.upcomingLotteries.map {
+                                    "${it.bookingStart.atZone(zoneId).format(shortDateFormatter)} – " +
+                                        it.bookingEnd.atZone(zoneId).format(shortDateFormatter)
+                                },
+                                selected = controller.upcomingLotteries.indexOf(controller.selectedLottery),
+                                onSelect = controller::onLotterySelect,
+                            )
+                        }
+
                         AppCalendar(
                             year = controller.displayedYearMonth.year,
                             month = controller.displayedYearMonth.monthValue,
@@ -169,11 +182,12 @@ fun EntrantCampsiteDetailsScreen(
                             selectedDays = controller.selectedDaysInMonth,
                             onPreviousMonth = controller::onPreviousMonth,
                             onNextMonth = controller::onNextMonth,
-                            onDayClick = controller::onDayClick,
                         )
 
                         val currentLottery = controller.selectedLottery
                         if (currentLottery != null) {
+                            val stayStart = currentLottery.bookingStart.atZone(zoneId).toLocalDate()
+                            val stayEnd = currentLottery.bookingEnd.atZone(zoneId).toLocalDate()
                             val regStarts = currentLottery.registrationStart.atZone(zoneId).toLocalDate()
                             val regCloses = currentLottery.registrationEnd.atZone(zoneId).toLocalDate()
 
@@ -189,7 +203,7 @@ fun EntrantCampsiteDetailsScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        text = controller.selectedNights.sorted().joinToString(", ") { it.format(shortDateFormatter) },
+                                        text = "${stayStart.format(shortDateFormatter)} – ${stayEnd.format(dateFormatter)}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onBackground,
@@ -262,11 +276,7 @@ fun EntrantCampsiteDetailsScreen(
                             }
                         } else {
                             Text(
-                                text = if (controller.upcomingLotteries.isEmpty()) {
-                                    "No upcoming lotteries are currently scheduled for this campsite."
-                                } else {
-                                    "Tap a highlighted date range on the calendar to select a lottery."
-                                },
+                                text = "No upcoming lotteries are currently scheduled for this campsite.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

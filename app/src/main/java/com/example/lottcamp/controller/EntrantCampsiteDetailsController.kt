@@ -62,10 +62,6 @@ class EntrantCampsiteDetailsController(
     var selectedLottery by mutableStateOf<Lottery?>(null)
         private set
 
-    /** Nights picked inside [selectedLottery], saved with the entry on joining. */
-    var selectedNights by mutableStateOf(emptySet<LocalDate>())
-        private set
-
     var selectedWaitlistCount by mutableIntStateOf(0)
         private set
 
@@ -81,15 +77,6 @@ class EntrantCampsiteDetailsController(
     var isErrorMessage by mutableStateOf(false)
         private set
 
-    private val dateToLotteryMap: Map<LocalDate, Lottery>
-        get() = buildMap {
-            for (lottery in upcomingLotteries) {
-                for (date in lottery.openDates()) {
-                    put(date, lottery)
-                }
-            }
-        }
-
     /** Nights of this lottery that the owner opened. The last stay date is the check-out morning. */
     private fun Lottery.openDates(): List<LocalDate> = stayDates(zoneId).dropLast(1).filter(::isAvailableOn)
 
@@ -101,9 +88,14 @@ class EntrantCampsiteDetailsController(
             .map { it.dayOfMonth }
             .toSet()
 
-    /** Days in [displayedYearMonth] the entrant has picked. */
+    /** Days in [displayedYearMonth] belonging to [selectedLottery]. */
     val selectedDaysInMonth: Set<Int>
-        get() = selectedNights.daysIn(displayedYearMonth)
+        get() = selectedLottery
+            ?.openDates()
+            ?.filter { YearMonth.from(it) == displayedYearMonth }
+            ?.map { it.dayOfMonth }
+            ?.toSet()
+            ?: emptySet()
 
     /** True when the entrant already has a waiting or winning entry for [selectedLottery]. */
     val alreadyJoinedSelected: Boolean
@@ -146,9 +138,8 @@ class EntrantCampsiteDetailsController(
                 entrantEntries.clear()
                 entrantEntries.addAll(entries)
 
-                fetchedLotteries.firstOrNull()?.let { earliest ->
-                    displayedYearMonth = YearMonth.from(earliest.bookingStart.atZone(zoneId))
-                }
+                // Start on the earliest lottery, preferring one whose registration is open
+                onLotterySelect(fetchedLotteries.indexOfFirst { it.isRegistrationOpen(now) }.coerceAtLeast(0))
             } catch (e: Exception) {
                 isErrorMessage = true
                 statusMessage = e.message ?: "Unable to load campsite details."
@@ -164,14 +155,12 @@ class EntrantCampsiteDetailsController(
         displayedYearMonth = displayedYearMonth.plusMonths(1)
     }
 
-    /** Toggles the night of [day], starting over when it's in a different lottery. */
-    fun onDayClick(day: Int) {
-        val clickedDate = displayedYearMonth.atDay(day)
-        val matchedLottery = dateToLotteryMap[clickedDate] ?: return
+    /** Selects the lottery at [index] of [upcomingLotteries] and shows its month. */
+    fun onLotterySelect(index: Int) {
+        val lottery = upcomingLotteries.getOrNull(index) ?: return
         statusMessage = null
-        val current = if (selectedLottery?.id == matchedLottery.id) selectedNights else emptySet()
-        selectedNights = if (clickedDate in current) current - clickedDate else current + clickedDate
-        selectedLottery = matchedLottery.takeIf { selectedNights.isNotEmpty() }
+        selectedLottery = lottery
+        displayedYearMonth = YearMonth.from(lottery.bookingStart.atZone(zoneId))
         refreshWaitlistCount()
     }
 
@@ -197,7 +186,7 @@ class EntrantCampsiteDetailsController(
                 val newEntry = latestLottery.createEntry(
                     entrant = entrant,
                     currentWaitlistSize = currentCount
-                ).copy(nights = selectedNights)
+                )
                 val savedId = lotteryEntryRepo.saveEntry(newEntry)
 
                 entrantEntries.add(newEntry.copy(id = savedId))
