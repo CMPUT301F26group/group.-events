@@ -58,7 +58,6 @@ fun CampsiteFormScreen(
     availableTags: List<String>,
     selectedTags: Set<String>,
     onTagClick: (String) -> Unit,
-    availabilityCalendar: @Composable () -> Unit,
     onPhotoClick: () -> Unit,
     onMapClick: () -> Unit,
     onBack: () -> Unit,
@@ -178,10 +177,6 @@ fun CampsiteFormScreen(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
-
-            availabilityCalendar()
-
             Spacer(Modifier.height(40.dp))
 
             AppButton(
@@ -219,7 +214,6 @@ fun CampsiteFormScreenPreview() {
             availableTags = listOf("Fire pit", "Cookhouse", "Tennis"),
             selectedTags = setOf("Fire pit", "Cookhouse", "Tennis"),
             onTagClick = {},
-            availabilityCalendar = {},
             onPhotoClick = {},
             onMapClick = {},
             onBack = {},

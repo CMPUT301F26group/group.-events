@@ -81,7 +81,7 @@ class ReserveStayControllerTest {
     @Test
     fun allowedDates_onlyIncludeNightsTheOwnerOpened() {
         val open = setOf(LocalDate.of(2027, 8, 6), LocalDate.of(2027, 8, 7))
-        data.campsites[0] = campsite.copy(availableDates = open)
+        data.lotteries.replaceAll { if (it.id == "LOT-WIN") it.copy(availableDates = open) else it }
         controller.refresh()
 
         assertEquals(open, controller.allowedDates)

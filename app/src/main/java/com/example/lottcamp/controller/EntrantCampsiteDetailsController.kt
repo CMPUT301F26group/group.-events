@@ -86,9 +86,8 @@ class EntrantCampsiteDetailsController(
             }
         }
 
-    /** Stay dates of this lottery that the owner opened for [campsite]. */
-    private fun Lottery.openDates(): List<LocalDate> =
-        stayDates(zoneId).filter { campsite?.isAvailableOn(it) != false }
+    /** Stay dates of this lottery that the owner opened. */
+    private fun Lottery.openDates(): List<LocalDate> = stayDates(zoneId).filter(::isAvailableOn)
 
     /** Days in [displayedYearMonth] belonging to any upcoming or open lottery. */
     val availableDaysInMonth: Set<Int>

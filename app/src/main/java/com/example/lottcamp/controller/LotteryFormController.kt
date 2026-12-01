@@ -10,6 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 
 /**
  * Controller for the create and edit lottery screen.
@@ -36,6 +39,8 @@ class LotteryFormController(
     private val back: () -> Unit,
 ) {
 
+    private val zone = ZoneId.systemDefault()
+
     val title = if (lotteryId == null) "Create lottery" else "Edit lottery"
     val submitText = if (lotteryId == null) "Publish lottery" else "Save changes"
 
@@ -60,10 +65,21 @@ class LotteryFormController(
         private set
     var registrationEnd by mutableStateOf<Long?>(null)
         private set
-    var bookingStart by mutableStateOf<Long?>(null)
+
+    /** Nights winners can book. The booking period runs from the first to the morning after the last. */
+    var availableDates by mutableStateOf(emptySet<LocalDate>())
         private set
-    var bookingEnd by mutableStateOf<Long?>(null)
+    var displayedYearMonth by mutableStateOf(YearMonth.now())
         private set
+
+    /** Days of [displayedYearMonth] winners can book. */
+    val availableDaysInMonth: Set<Int>
+        get() = availableDates.daysIn(displayedYearMonth)
+
+    /** Days of [displayedYearMonth] that have already passed. */
+    val pastDaysInMonth: Set<Int>
+        get() = (1..displayedYearMonth.lengthOfMonth()).filter { displayedYearMonth.atDay(it).isBefore(LocalDate.now()) }.toSet()
+
     var winners by mutableStateOf("")
         private set
     var waitlistLimit by mutableStateOf("")
@@ -95,8 +111,16 @@ class LotteryFormController(
 
     fun onRegistrationStartChange(value: Long) { registrationStart = value }
     fun onRegistrationEndChange(value: Long) { registrationEnd = value }
-    fun onBookingStartChange(value: Long) { bookingStart = value }
-    fun onBookingEndChange(value: Long) { bookingEnd = value }
+
+    /** Opens or closes the night of [day] of [displayedYearMonth] for booking. */
+    fun onAvailabilityDayClick(day: Int) {
+        val date = displayedYearMonth.atDay(day)
+        availableDates = if (date in availableDates) availableDates - date else availableDates + date
+    }
+
+    fun onPreviousMonth() { displayedYearMonth = displayedYearMonth.minusMonths(1) }
+    fun onNextMonth() { displayedYearMonth = displayedYearMonth.plusMonths(1) }
+
     fun onWinnersChange(value: String) { winners = value }
     fun onWaitlistLimitChange(value: String) { waitlistLimit = value }
     fun onBackClick() = back()
@@ -111,8 +135,9 @@ class LotteryFormController(
                 selectedIds = lottery.campsites.map { it.id }.toSet()
                 registrationStart = lottery.registrationStart.toEpochMilli()
                 registrationEnd = lottery.registrationEnd.toEpochMilli()
-                bookingStart = lottery.bookingStart.toEpochMilli()
-                bookingEnd = lottery.bookingEnd.toEpochMilli()
+                // The last stay date is the check-out morning, not a night
+                availableDates = lottery.stayDates(zone).dropLast(1).filter(lottery::isAvailableOn).toSet()
+                displayedYearMonth = availableDates.minOrNull()?.let(YearMonth::from) ?: YearMonth.now()
                 winners = lottery.winnerCount.toString()
                 waitlistLimit = lottery.waitlistCapacity?.toString() ?: ""
             } catch (e: Exception) {
@@ -126,19 +151,18 @@ class LotteryFormController(
         if (saving) return
         val regStart = registrationStart
         val regEnd = registrationEnd
-        val bookStart = bookingStart
-        val bookEnd = bookingEnd
+        val bookStart = availableDates.minOrNull()?.atStartOfDay(zone)?.toInstant()?.toEpochMilli()
+        val bookEnd = availableDates.maxOrNull()?.plusDays(1)?.atStartOfDay(zone)?.toInstant()?.toEpochMilli()
         val winnerCount = winners.trim().toIntOrNull()?.takeIf { it > 0 }
         val capacityText = waitlistLimit.trim()
         val capacity = if (capacityText.isEmpty()) null else capacityText.toIntOrNull()?.takeIf { it > 0 }
 
         formError = when {
             selectedIds.isEmpty() -> "Pick at least one campsite"
-            regStart == null || regEnd == null || bookStart == null || bookEnd == null ->
-                "Pick all four dates"
+            regStart == null || regEnd == null -> "Pick both registration dates"
+            bookStart == null || bookEnd == null -> "Pick the nights winners can book"
             regStart >= regEnd -> "Registration must close after it opens"
             bookStart < regEnd -> "Booking can't start before registration closes"
-            bookStart > bookEnd -> "Booking must end after it starts"
             winnerCount == null -> "Number of winners must be above 0"
             capacityText.isNotEmpty() && capacity == null -> "Waitlist limit must be above 0"
             else -> null
@@ -162,6 +186,7 @@ class LotteryFormController(
                             bookingEnd = Instant.ofEpochMilli(bookEnd!!),
                             winnerCount = winnerCount!!,
                             waitlistCapacity = capacity,
+                            availableDates = availableDates,
                         )
                     )
                 }

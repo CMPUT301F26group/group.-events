@@ -73,8 +73,7 @@ fun CampsiteDoc.toDomain(): Campsite = Campsite(
     tags = tags,
     ratingSum = ratingSum,
     ratingCount = ratingCount,
-    rulesAndPolicy = rulesAndPolicy,
-    availableDates = availableDates.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
+    rulesAndPolicy = rulesAndPolicy
 )
 
 fun Campsite.toDoc(): CampsiteDoc = CampsiteDoc(
@@ -91,8 +90,7 @@ fun Campsite.toDoc(): CampsiteDoc = CampsiteDoc(
     tags = tags,
     ratingSum = ratingSum,
     ratingCount = ratingCount,
-    rulesAndPolicy = rulesAndPolicy,
-    availableDates = availableDates.sorted().map { it.toString() }
+    rulesAndPolicy = rulesAndPolicy
 )
 
 // --- Lottery Mapper ---
@@ -105,7 +103,8 @@ fun LotteryDoc.toDomain(campsites: List<Campsite>): Lottery = Lottery(
     bookingStart = bookingStart?.toInstant() ?: Instant.now(),
     bookingEnd = bookingEnd?.toInstant() ?: Instant.now(),
     winnerCount = winnerCount,
-    waitlistCapacity = waitlistCapacity
+    waitlistCapacity = waitlistCapacity,
+    availableDates = availableDates.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
 )
 
 fun Lottery.toDoc(): LotteryDoc = LotteryDoc(
@@ -117,7 +116,8 @@ fun Lottery.toDoc(): LotteryDoc = LotteryDoc(
     bookingStart = bookingStart.toTimestamp(),
     bookingEnd = bookingEnd.toTimestamp(),
     winnerCount = winnerCount,
-    waitlistCapacity = waitlistCapacity
+    waitlistCapacity = waitlistCapacity,
+    availableDates = availableDates.sorted().map { it.toString() }
 )
 
 // --- LotteryEntry Mapper ---

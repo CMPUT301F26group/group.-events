@@ -12,5 +12,7 @@ data class LotteryDoc(
     val bookingStart: Timestamp? = null,
     val bookingEnd: Timestamp? = null,
     val winnerCount: Int = 0,
-    val waitlistCapacity: Int? = null
+    val waitlistCapacity: Int? = null,
+    /** ISO dates (yyyy-MM-dd) of the nights winners can book. */
+    val availableDates: List<String> = emptyList()
 )
