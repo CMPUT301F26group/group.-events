@@ -43,10 +43,7 @@ fun LotteryFormScreen(
     onRegistrationStartChange: (Long) -> Unit,
     registrationEnd: Long?,
     onRegistrationEndChange: (Long) -> Unit,
-    bookingStart: Long?,
-    onBookingStartChange: (Long) -> Unit,
-    bookingEnd: Long?,
-    onBookingEndChange: (Long) -> Unit,
+    availabilityCalendar: @Composable () -> Unit,
     winners: String,
     onWinnersChange: (String) -> Unit,
     waitlistLimit: String,
@@ -99,10 +96,14 @@ fun LotteryFormScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppDateField("Booking starts", bookingStart, onBookingStartChange, Modifier.weight(1f))
-                AppDateField("Booking ends", bookingEnd, onBookingEndChange, Modifier.weight(1f))
-            }
+            Text(
+                text = "NIGHTS WINNERS CAN BOOK",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            availabilityCalendar()
 
             Spacer(Modifier.height(8.dp))
 
@@ -162,8 +163,7 @@ fun LotteryFormScreenPreview() {
             showOthers = false, onShowOthersToggle = {},
             registrationStart = 1807401600000, onRegistrationStartChange = {},
             registrationEnd = 1808006400000, onRegistrationEndChange = {},
-            bookingStart = 1808179200000, onBookingStartChange = {},
-            bookingEnd = 1808784000000, onBookingEndChange = {},
+            availabilityCalendar = {},
             winners = "5", onWinnersChange = {},
             waitlistLimit = "50", onWaitlistLimitChange = {},
             formError = null,

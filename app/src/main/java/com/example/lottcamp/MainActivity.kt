@@ -16,7 +16,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,13 +53,11 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private var notificationListener: ListenerRegistration? = null
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @SuppressLint("HardwareIds")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         showNotifications(Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID))
-        // Any device can draw closed lotteries, so results don't wait for the owner (US 02.05.01)
         lifecycleScope.launch { runCatching { LotteryRepository().drawDueLotteries() } }
         setContent {
             val accessibilityController = remember {
@@ -106,8 +103,6 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                // Keeps the role switcher in step with the profile. With no roles left the profile was
-                // deleted, so the user's screens and data are forgotten and account creation shows again
                 val onRolesChanged = { roles: List<UserRole> ->
                     availableRoles = roles
                     if (roles.isEmpty()) {

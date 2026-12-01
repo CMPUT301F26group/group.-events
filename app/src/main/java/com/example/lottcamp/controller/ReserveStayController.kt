@@ -78,10 +78,7 @@ class ReserveStayController(
     val allowedDates: Set<LocalDate>
         get() {
             val earliest = today()
-            val campsite = selectedCampsite
-            return stayDates.filter {
-                !it.isBefore(earliest) && it !in takenNights && campsite?.isAvailableOn(it) != false
-            }.toSet()
+            return stayDates.filter { !it.isBefore(earliest) && it !in takenNights }.toSet()
         }
 
     /** Days of [displayedYearMonth] that can be picked. */
@@ -115,7 +112,7 @@ class ReserveStayController(
                     ?: throw IllegalStateException("Lottery not found.")
                 lotteryId = lottery.id
                 // The last stay date is the final check-out day, not a night that can be booked.
-                stayDates = lottery.stayDates(zoneId).dropLast(1)
+                stayDates = lottery.stayDates(zoneId).dropLast(1).filter(lottery::isAvailableOn)
                 val loaded = lottery.campsites.map { data.getCampsite(it.id) ?: it }
                 val chosen = loaded.firstOrNull { it.id == selectedCampsite?.id }
                     ?: loaded.firstOrNull()

@@ -395,18 +395,6 @@ private fun CampsiteForm(
         availableTags = screen.availableTags,
         selectedTags = screen.selectedTags,
         onTagClick = screen::onTagClick,
-        availabilityCalendar = {
-            AppCalendar(
-                year = screen.displayedYearMonth.year,
-                month = screen.displayedYearMonth.monthValue,
-                selectedDays = screen.availableDaysInMonth,
-                disabledDays = screen.pastDaysInMonth,
-                onPreviousMonth = screen::onPreviousMonth,
-                onNextMonth = screen::onNextMonth,
-                onDayClick = screen::onAvailabilityDayClick,
-                anyDayClickable = true,
-            )
-        },
         onPhotoClick = {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         },
@@ -445,10 +433,18 @@ private fun LotteryForm(screen: LotteryFormController, modifier: Modifier) {
         onRegistrationStartChange = screen::onRegistrationStartChange,
         registrationEnd = screen.registrationEnd,
         onRegistrationEndChange = screen::onRegistrationEndChange,
-        bookingStart = screen.bookingStart,
-        onBookingStartChange = screen::onBookingStartChange,
-        bookingEnd = screen.bookingEnd,
-        onBookingEndChange = screen::onBookingEndChange,
+        availabilityCalendar = {
+            AppCalendar(
+                year = screen.displayedYearMonth.year,
+                month = screen.displayedYearMonth.monthValue,
+                selectedDays = screen.availableDaysInMonth,
+                disabledDays = screen.pastDaysInMonth,
+                onPreviousMonth = screen::onPreviousMonth,
+                onNextMonth = screen::onNextMonth,
+                onDayClick = screen::onAvailabilityDayClick,
+                anyDayClickable = true,
+            )
+        },
         winners = screen.winners,
         onWinnersChange = screen::onWinnersChange,
         waitlistLimit = screen.waitlistLimit,

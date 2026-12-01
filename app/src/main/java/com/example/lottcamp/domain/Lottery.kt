@@ -17,8 +17,13 @@ data class Lottery(
     val bookingStart: Instant,
     val bookingEnd: Instant,
     val winnerCount: Int,
-    val waitlistCapacity: Int? = null
+    val waitlistCapacity: Int? = null,
+    /** Nights in the booking period that winners can book. Empty means every night is open. */
+    val availableDates: Set<LocalDate> = emptySet()
 ) {
+    /** True when winners can book the night of [date]. */
+    fun isAvailableOn(date: LocalDate): Boolean = availableDates.isEmpty() || date in availableDates
+
     /** Checks whether the registration window is currently active. */
     fun isRegistrationOpen(now: Instant = Instant.now()): Boolean {
         return now.isAfter(registrationStart) && now.isBefore(registrationEnd)

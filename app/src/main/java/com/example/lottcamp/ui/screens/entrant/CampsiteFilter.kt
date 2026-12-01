@@ -39,11 +39,11 @@ data class CampsiteFilter(
                 (startDate == null || !date.isBefore(startDate)) && (endDate == null || !date.isAfter(endDate))
             }
             val lotteries = lotteryRepo.getActiveLotteries()
-            // Matches dates the owner opened, or open dates of an active lottery the campsite is in
+            // Matches open dates of an active lottery the campsite is in
             matches = matches.filter { campsite ->
-                campsite.availableDates.any(inRange) || lotteries.any { lottery ->
+                lotteries.any { lottery ->
                     lottery.campsites.any { it.id == campsite.id } &&
-                        lottery.stayDates(zone).any { inRange(it) && campsite.isAvailableOn(it) }
+                        lottery.stayDates(zone).any { inRange(it) && lottery.isAvailableOn(it) }
                 }
             }
         }

@@ -14,6 +14,7 @@ import com.example.lottcamp.domain.takenDates
 import com.example.lottcamp.ui.components.QrCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 import java.util.Calendar
 
 /** Price without trailing zeros: 65.0 becomes "65", 65.5 becomes "65.50". */
@@ -57,9 +58,10 @@ class CampsiteDetailsController(
             .map { it.dayOfMonth }
             .toSet()
 
-    /** Days of the shown month the owner opened for stays. */
+    /** Days of the shown month that winners of the campsite's lotteries can book. */
     val availableDays: Set<Int>
-        get() = campsite?.availableDates.orEmpty()
+        get() = owner.lotteriesFor(campsiteId)
+            .flatMap { lottery -> lottery.stayDates(ZoneId.systemDefault()).dropLast(1).filter(lottery::isAvailableOn) }
             .filter { it.year == year && it.monthValue == month }
             .map { it.dayOfMonth }
             .toSet()

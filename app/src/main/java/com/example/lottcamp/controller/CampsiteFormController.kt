@@ -12,8 +12,6 @@ import com.example.lottcamp.repository.ImageRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
-import java.time.LocalDate
-import java.time.YearMonth
 
 /**
  * Controller for the register and edit campsite screen.
@@ -56,20 +54,6 @@ class CampsiteFormController(
         private set
     var selectedTags by mutableStateOf(existing?.tags?.toSet() ?: emptySet())
         private set
-
-    /** Days the campsite is open for stays. Empty means every day is open. */
-    var availableDates by mutableStateOf(existing?.availableDates ?: emptySet())
-        private set
-    var displayedYearMonth by mutableStateOf(existing?.availableDates?.minOrNull()?.let(YearMonth::from) ?: YearMonth.now())
-        private set
-
-    /** Days of [displayedYearMonth] the campsite is open. */
-    val availableDaysInMonth: Set<Int>
-        get() = availableDates.daysIn(displayedYearMonth)
-
-    /** Days of [displayedYearMonth] that have already passed. */
-    val pastDaysInMonth: Set<Int>
-        get() = (1..displayedYearMonth.lengthOfMonth()).filter { displayedYearMonth.atDay(it).isBefore(LocalDate.now()) }.toSet()
 
     var latitudeText by mutableStateOf(existing?.latitude?.toString() ?: "")
         private set
@@ -124,15 +108,6 @@ class CampsiteFormController(
         selectedTags = if (tag in selectedTags) selectedTags - tag else selectedTags + tag
     }
 
-    /** Opens or closes [day] of [displayedYearMonth] for stays. */
-    fun onAvailabilityDayClick(day: Int) {
-        val date = displayedYearMonth.atDay(day)
-        availableDates = if (date in availableDates) availableDates - date else availableDates + date
-    }
-
-    fun onPreviousMonth() { displayedYearMonth = displayedYearMonth.minusMonths(1) }
-    fun onNextMonth() { displayedYearMonth = displayedYearMonth.plusMonths(1) }
-
     fun onBackClick() = back()
 
     fun onMapDismiss() { mapDialogOpen = false }
@@ -185,7 +160,6 @@ class CampsiteFormController(
                         maxOccupancy = occupancy,
                         pricePerNight = price,
                         tags = selectedTags.toList(),
-                        availableDates = availableDates,
                         latitude = latitudeValue,
                         longitude = longitudeValue,
                         imageId = newImageId ?: base.imageId,
