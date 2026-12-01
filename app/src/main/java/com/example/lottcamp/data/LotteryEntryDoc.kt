@@ -9,7 +9,5 @@ data class LotteryEntryDoc(
     val lotteryId: String = "",
     val entrantId: String = "",
     val status: String = EntryStatus.WAITING.name,
-    val joinedAt: Timestamp = Timestamp.now(),
-    /** ISO dates (yyyy-MM-dd) of the nights the entrant picked. */
-    val nights: List<String> = emptyList()
+    val joinedAt: Timestamp = Timestamp.now()
 )
