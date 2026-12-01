@@ -174,8 +174,6 @@ fun EntrantCampsiteDetailsScreen(
 
                         val currentLottery = controller.selectedLottery
                         if (currentLottery != null) {
-                            val stayStart = controller.selection.checkIn ?: currentLottery.bookingStart.atZone(zoneId).toLocalDate()
-                            val stayEnd = controller.selection.checkOut ?: currentLottery.bookingEnd.atZone(zoneId).toLocalDate()
                             val regStarts = currentLottery.registrationStart.atZone(zoneId).toLocalDate()
                             val regCloses = currentLottery.registrationEnd.atZone(zoneId).toLocalDate()
 
@@ -191,7 +189,7 @@ fun EntrantCampsiteDetailsScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        text = "${stayStart.format(shortDateFormatter)} – ${stayEnd.format(dateFormatter)}",
+                                        text = controller.selectedNights.sorted().joinToString(", ") { it.format(shortDateFormatter) },
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onBackground,
