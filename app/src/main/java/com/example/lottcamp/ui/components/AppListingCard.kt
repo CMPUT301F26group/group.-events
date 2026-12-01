@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,6 +43,7 @@ import androidx.compose.ui.unit.sp
  * @param modifier Applied to the card, which fills the available width.
  * @param priceUnit Optional suffix appended to [price], such as `"/night"`,
  * rendered smaller and in the muted color.
+ * @param sleeps Optional guest count, shown with a person icon in the bottom right.
  * @param onClick Optional handler for opening the listing.
  * @param image Content drawn in the square image slot. Empty leaves a plain placeholder.
  */
@@ -51,7 +55,7 @@ fun AppListingCard(
     price: String,
     modifier: Modifier = Modifier,
     priceUnit: String = "",
-    details: String? = null,
+    sleeps: Int? = null,
     onClick: (() -> Unit)? = null,
     image: @Composable () -> Unit = {},
 ) {
@@ -107,14 +111,6 @@ fun AppListingCard(
                     overflow = TextOverflow.Ellipsis,
                 )
 
-                details?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
                 Spacer(Modifier.height(8.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -138,30 +134,37 @@ fun AppListingCard(
                 val priceColor = MaterialTheme.colorScheme.primary
                 val unitColor = MaterialTheme.colorScheme.onSurfaceVariant
 
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(
-                            SpanStyle(
-                                color = priceColor,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                            )
-                        ) {
-                            append(price)
-                        }
-                        if (priceUnit.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = buildAnnotatedString {
                             withStyle(
                                 SpanStyle(
-                                    color = unitColor,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 14.sp,
+                                    color = priceColor,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 20.sp,
                                 )
                             ) {
-                                append(priceUnit)
+                                append(price)
                             }
-                        }
-                    },
-                )
+                            if (priceUnit.isNotEmpty()) {
+                                withStyle(
+                                    SpanStyle(
+                                        color = unitColor,
+                                        fontWeight = FontWeight.Normal,
+                                        fontSize = 14.sp,
+                                    )
+                                ) {
+                                    append(priceUnit)
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    sleeps?.let {
+                        Icon(Icons.Outlined.Person, contentDescription = "Sleeps", Modifier.size(18.dp), tint = unitColor)
+                        Text(text = "$it", style = MaterialTheme.typography.bodyMedium, color = unitColor)
+                    }
+                }
             }
         }
     }

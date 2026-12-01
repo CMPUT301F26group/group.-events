@@ -4,6 +4,7 @@ import com.example.lottcamp.ui.components.AppNoticeDialog
 import android.os.Build
 import android.provider.Settings
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -210,6 +211,7 @@ fun EntrantNavGraph(
                     error = chat.error,
                     onDismissError = chat::clearError,
                     onBack = chat::onBackClick,
+                    modifier = Modifier.consumeWindowInsets(innerPadding),
                     hasOlder = chat.hasOlder,
                     onLoadOlder = chat::loadOlder,
                 )

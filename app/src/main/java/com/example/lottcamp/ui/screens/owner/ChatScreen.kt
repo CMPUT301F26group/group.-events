@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -55,7 +56,8 @@ fun ChatScreen(
         if (atTop && hasOlder && bubbles.isNotEmpty()) onLoadOlder()
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    // imePadding keeps the message box and send button above the keyboard
+    Column(modifier = modifier.fillMaxSize().imePadding()) {
         AppTopBar(title = title, onBack = onBack)
 
         Column(

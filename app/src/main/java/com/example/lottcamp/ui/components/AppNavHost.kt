@@ -22,5 +22,8 @@ fun AppNavHost(
     exitTransition = { slideOutOfContainer(SlideDirection.Start) },
     popEnterTransition = { slideIntoContainer(SlideDirection.End) },
     popExitTransition = { slideOutOfContainer(SlideDirection.End) },
+    // Back gesture would otherwise shrink the page instead of sliding it
+    predictivePopEnterTransition = { slideIntoContainer(SlideDirection.End) },
+    predictivePopExitTransition = { slideOutOfContainer(SlideDirection.End) },
     builder = builder,
 )
