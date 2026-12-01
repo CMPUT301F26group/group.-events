@@ -334,7 +334,7 @@ fun OwnerNavGraph(
                     error = screen.error,
                     onDismissError = screen::clearError,
                     onBack = screen::onBackClick,
-                    modifier = Modifier.padding(innerPadding),
+                    modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
                     hasOlder = screen.hasOlder,
                     onLoadOlder = screen::loadOlder,
                 )
