@@ -169,6 +169,8 @@ class CampsiteFormController(
                         if (newImageId != null && oldImageId != null) {
                             scope.launch { runCatching { images.delete(oldImageId) } }
                         }
+                        // Stay locked so a tap while the screen closes can't save a second copy
+                        busy = true
                         back()
                     },
                 )

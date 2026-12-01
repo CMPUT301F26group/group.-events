@@ -121,7 +121,8 @@ class ReserveStayController(
                 campsites.clear()
                 campsites.addAll(loaded)
                 selectedCampsite = chosen
-                val first = allowedDates.minOrNull() ?: stayDates.firstOrNull()
+                if (entry.stay.isComplete && entry.stay.nightsList().all { it in allowedDates }) selection = entry.stay
+                val first = selection.firstNight ?: allowedDates.minOrNull() ?: stayDates.firstOrNull()
                 if (first != null) displayedYearMonth = YearMonth.from(first)
                 guests = guests.coerceIn(1, chosen.maxOccupancy)
             } catch (e: CancellationException) {

@@ -174,8 +174,8 @@ fun EntrantCampsiteDetailsScreen(
 
                         val currentLottery = controller.selectedLottery
                         if (currentLottery != null) {
-                            val stayStart = currentLottery.bookingStart.atZone(zoneId).toLocalDate()
-                            val stayEnd = currentLottery.bookingEnd.atZone(zoneId).toLocalDate()
+                            val stayStart = controller.selection.checkIn ?: currentLottery.bookingStart.atZone(zoneId).toLocalDate()
+                            val stayEnd = controller.selection.checkOut ?: currentLottery.bookingEnd.atZone(zoneId).toLocalDate()
                             val regStarts = currentLottery.registrationStart.atZone(zoneId).toLocalDate()
                             val regCloses = currentLottery.registrationEnd.atZone(zoneId).toLocalDate()
 
